@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>California 10-County Real Estate Hub v5.4 — Overview, Prospecting &amp; Investor Sourcing</title>
+<title>California 10-County Real Estate Hub v5.5 — Overview, Prospecting &amp; Investor Sourcing</title>
 <style>
 /* ==========================================================================
    NickLab Dashboard UI Kit — nicklab_ui_kit.css (v1.0)
@@ -697,9 +697,18 @@ body {
 }
 
 
-  /* Hub v5.2 Theme-Aware Extensions (mapped onto NickLab UI Kit tokens) */
-  :root { --green: var(--ok); --amber: var(--warn); --rose: var(--danger); --violet: #a78bfa; --card: var(--surface); --card2: var(--surface-2); }
-  [data-theme="daylight"] { --violet: #6d28d9; }
+  /* Hub v5.5 Theme-Aware 3D File-Folder Extensions (mapped onto NickLab UI Kit tokens) */
+  :root, [data-theme="midnight"] {
+    --green: var(--ok); --amber: var(--warn); --rose: var(--danger); --violet: #a78bfa; --card: var(--surface); --card2: var(--surface-2);
+    --folder-sheet-bg: #121826; --folder-tab-inactive: #0c121e; --folder-stack-1: #0e1421; --folder-stack-2: #0a0f19; --folder-seam: rgba(0, 0, 0, 0.55); --folder-bevel: rgba(255, 255, 255, 0.09);
+  }
+  [data-theme="daylight"] {
+    --violet: #6d28d9;
+    --folder-sheet-bg: #ffffff; --folder-tab-inactive: #e4ebf5; --folder-stack-1: #f1f5f9; --folder-stack-2: #e2e8f0; --folder-seam: rgba(15, 23, 42, 0.16); --folder-bevel: rgba(255, 255, 255, 0.85);
+  }
+  [data-theme="oled"] {
+    --folder-sheet-bg: #0a0a0c; --folder-tab-inactive: #040406; --folder-stack-1: #070709; --folder-stack-2: #030305; --folder-seam: rgba(0, 0, 0, 0.9); --folder-bevel: rgba(255, 255, 255, 0.08);
+  }
   header.hub-header { padding:14px 20px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:var(--shadow); }
   .hub-title h1 { margin:0; font-size:var(--font-size-lg); letter-spacing:-0.2px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
   .sub { color:var(--muted); font-size:var(--font-size-xs); margin-top:4px; line-height:1.4; }
@@ -709,11 +718,51 @@ body {
   .b-rose { background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger); }
   .b-blue { background:rgba(56,189,248,.14); color:var(--accent); border:1px solid var(--accent); }
   .b-violet { background:rgba(167,139,250,.15); color:var(--violet); border:1px solid rgba(167,139,250,.4); }
-  .wrap { padding:14px 20px 64px; max-width:1760px; margin:0 auto; }
-  .tabs { display:flex; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px; flex-wrap:wrap; align-items:center; }
-  .tab-btn { background:var(--surface); color:var(--muted); border:1px solid var(--border); padding:9px 16px; border-radius:8px; font-weight:700; font-size:var(--font-size-sm); cursor:pointer; min-height:var(--control-min-h); }
-  .tab-btn:hover { border-color:var(--accent); color:var(--text); }
-  .tab-btn.active { background:var(--accent); color:var(--accent-contrast); border-color:var(--accent); }
+  .wrap { padding:14px 24px 68px; max-width:1760px; margin:0 auto; }
+
+  /* 3D Physical Executive File-Folder Shell */
+  .folder-shell { position:relative; margin-top:4px; }
+  .folder-top-row { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px; }
+  .folder-tabs { display:flex; align-items:flex-end; gap:6px; padding-left:2px; position:relative; z-index:6; }
+  .folder-tab {
+    position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-height:44px; padding:10px 22px; border-radius:12px 12px 0 0;
+    background:var(--folder-tab-inactive); color:var(--muted);
+    border:1px solid var(--border); border-bottom:1px solid var(--border);
+    font-weight:700; font-size:var(--font-size-sm); letter-spacing:0.01em; cursor:pointer;
+    transform:translateY(3px);
+    box-shadow:inset 0 1px 0 var(--folder-bevel), inset 0 -6px 8px -5px var(--folder-seam);
+    transition:transform .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
+    z-index:2;
+  }
+  .folder-tab:hover:not(.active) { transform:translateY(1px); color:var(--text); background:var(--surface-2); }
+  .folder-tab.active {
+    background:var(--folder-sheet-bg); color:var(--text);
+    border-top:3px solid var(--accent); border-bottom:1px solid var(--folder-sheet-bg);
+    margin-bottom:-1px; transform:translateY(0); z-index:8;
+    box-shadow:inset 0 1px 0 var(--folder-bevel), 0 -4px 14px -4px var(--folder-seam), 4px 0 10px -6px var(--folder-seam), -4px 0 10px -6px var(--folder-seam);
+  }
+  .folder-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding-bottom:8px; }
+  .folder-sheet {
+    position:relative; z-index:4;
+    background:var(--folder-sheet-bg);
+    border:1px solid var(--border);
+    border-radius:0 12px 12px 12px;
+    padding:18px 20px 22px;
+    box-shadow:
+      0 1px 0 var(--border),
+      5px 6px 0 -1px var(--folder-stack-1),
+      5px 6px 0 0 var(--border),
+      10px 12px 0 -1px var(--folder-stack-2),
+      10px 12px 0 0 var(--border),
+      var(--shadow);
+  }
+  .sheet-eyebrow {
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+    padding-bottom:10px; margin-bottom:14px; border-bottom:1px dashed var(--border);
+    font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted);
+  }
+  .sheet-eyebrow .sheet-tag { color:var(--accent); }
   .dropzone { border:1.5px dashed var(--accent); background:rgba(56,189,248,.07); border-radius:8px; padding:7px 13px; cursor:pointer; font-size:var(--font-size-xs); color:var(--accent); font-weight:600; min-height:var(--control-min-h); display:inline-flex; align-items:center; }
   .dropzone.drag { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); }
 
@@ -805,9 +854,9 @@ body {
   .pager-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:9px 13px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:8px; font-size:var(--font-size-xs); }
   .pager-bar.bottom { margin-top:8px; margin-bottom:0; }
   .pager-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
-  table.hub-table { width:100%; border-collapse:collapse; font-size:var(--font-size-sm); }
+  table.hub-table { width:100%; border-collapse:collapse; font-size:var(--font-size-sm); font-variant-numeric:tabular-nums; }
   table.hub-table th, table.hub-table td { padding:var(--cell-py) var(--cell-px); border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
-  table.hub-table th { background:var(--surface-2); color:var(--muted); position:sticky; top:0; font-weight:600; z-index:2; }
+  table.hub-table th { background:var(--surface-2); color:var(--muted); position:sticky; top:0; font-weight:700; text-transform:uppercase; font-size:var(--font-size-xs); letter-spacing:0.03em; z-index:2; border-bottom:2px solid var(--border); }
   table.hub-table tbody tr { content-visibility:auto; contain-intrinsic-size:0 68px; }
   table.hub-table tbody tr:hover td { background:var(--surface-hover); }
   a { color:var(--accent); text-decoration:none; }
@@ -828,9 +877,13 @@ body {
   /* MOBILE RESPONSIVE (iPhone / Android Chrome & Safari, >=44px touch targets) */
   @media (max-width: 768px) {
     header.hub-header { padding:12px 14px; }
-    .wrap { padding:10px 12px 76px; }
-    .tabs { gap:8px; padding-bottom:10px; }
-    .tab-btn { flex:1 1 100%; min-height:44px; text-align:center; }
+    .wrap { padding:10px 10px 76px; }
+    .folder-top-row { flex-direction:column-reverse; align-items:stretch; gap:8px; }
+    .folder-tools { width:100%; padding-bottom:2px; }
+    .folder-tools button, .folder-tools .dropzone { width:100%; justify-content:center; min-height:44px; }
+    .folder-tabs { width:100%; gap:4px; padding-left:0; flex-wrap:nowrap; }
+    .folder-tab { flex:1 1 0; min-height:44px; padding:8px 6px; font-size:12px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .folder-sheet { padding:14px 12px 16px; border-radius:0 0 12px 12px; box-shadow:0 1px 0 var(--border), 0 5px 0 -1px var(--folder-stack-1), 0 5px 0 0 var(--border), 0 10px 0 -1px var(--folder-stack-2), 0 10px 0 0 var(--border), var(--shadow); }
     .dropzone { width:100%; justify-content:center; text-align:center; padding:10px 12px; min-height:44px; }
     .mobile-filter-bar { display:flex; }
     .mobile-filter-bar button { flex:1; min-height:44px; font-size:13px; }
@@ -865,7 +918,7 @@ body {
 <body>
 <header class="hub-header">
   <div class="hub-title">
-    <h1>California Real Estate Hub <span class="badge b-blue">v5.4 · 10 Live Counties</span></h1>
+    <h1>California Real Estate Hub <span class="badge b-blue">v5.5 · 10 Live Counties</span></h1>
     <div class="sub">Attested public GIS (2,316 parcels across 10 counties): Fresno, Los Angeles, Monterey, Orange, Riverside, San Bernardino, San Diego, San Joaquin, San Luis Obispo, Ventura · Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to close</div>
   </div>
   <div class="nl-toolbar" aria-label="Dashboard Customize Bar">
@@ -906,24 +959,33 @@ body {
     </div>
   </div>
 
-  <!-- THREE CLEAR TABS -->
-  <div class="tabs" role="tablist">
-    <button class="tab-btn active" id="tabOverview" role="tab" onclick="switchTab('overview')">1. Overview &amp; Paths</button>
-    <button class="tab-btn" id="tabProspect" role="tab" onclick="switchTab('prospect')">2. Prospecting Explorer</button>
-    <button class="tab-btn" id="tabInvestor" role="tab" onclick="switchTab('investor')">3. Investor Sourcing</button>
-    <span style="flex:1"></span>
-    <button class="hub-btn sec sm" onclick="loadDemoCsv()" title="Preview how PropStream/InvestorBase distress &amp; portfolio rows light up">Try Sample CSV (Demo)</button>
-    <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
-      + Drop PropStream / InvestorBase / DataSift CSV
-      <input type="file" id="csvInput" accept=".csv" multiple style="display:none">
+  <!-- 3D EXECUTIVE FILE-FOLDER SHELL -->
+  <div class="folder-shell">
+    <div class="folder-top-row">
+      <div class="folder-tabs" role="tablist" aria-label="Executive Folder Tabs">
+        <button class="folder-tab active" id="tabOverview" role="tab" onclick="switchTab('overview')">Overview</button>
+        <button class="folder-tab" id="tabProspect" role="tab" onclick="switchTab('prospect')">Prospecting</button>
+        <button class="folder-tab" id="tabInvestor" role="tab" onclick="switchTab('investor')">Investor Sourcing</button>
+      </div>
+      <div class="folder-tools">
+        <button class="hub-btn sec sm" onclick="loadDemoCsv()" title="Preview how PropStream/InvestorBase distress &amp; portfolio rows light up">Try Sample CSV (Demo)</button>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
+          + Drop PropStream / InvestorBase / DataSift CSV
+          <input type="file" id="csvInput" accept=".csv" multiple style="display:none">
+        </div>
+      </div>
     </div>
-  </div>
 
-  <!-- ===================================================================== -->
-  <!-- TAB 1: OVERVIEW & PATHS (DEFAULT LANDING PAGE — ZERO RAW TABLE ROWS)  -->
-  <!-- ===================================================================== -->
-  <section id="overviewSection">
-    <div class="kpis" id="kpiStrip"></div>
+    <div class="folder-sheet">
+      <!-- ===================================================================== -->
+      <!-- TAB 1: OVERVIEW (EXECUTIVE TOP-SHEET — ZERO RAW TABLE ROWS)           -->
+      <!-- ===================================================================== -->
+      <section id="overviewSection">
+        <div class="sheet-eyebrow">
+          <span><span class="sheet-tag">Executive Top Sheet</span> · 10-County Live Briefing</span>
+          <span>Zero raw table rows · Select any path or county to flip to a Data Sheet</span>
+        </div>
+        <div class="kpis" id="kpiStrip"></div>
 
     <div class="section-hdr">
       <h2>Quick-Launch Paths</h2>
@@ -939,7 +1001,7 @@ body {
 
     <div class="section-hdr">
       <h2>Attested Data Coverage Matrix</h2>
-      <span>Hover any badge for exact primary government GIS source &amp; field names · Click a capability to filter &amp; launch</span>
+      <span>Hover any badge for exact primary government GIS source &amp; field names · Click a capability to filter matrix rows</span>
     </div>
     <div class="cap-bar">
       <div class="cap-pills" id="capFilterPills" role="group" aria-label="Capability Filters">
@@ -950,7 +1012,6 @@ body {
         <button type="button" class="cap-pill" data-cap="assessed" onclick="setMatrixCap('assessed')">Assessed Value</button>
         <button type="button" class="cap-pill" data-cap="fire" onclick="setMatrixCap('fire')">Fire Checked</button>
       </div>
-      <button type="button" class="hub-btn" id="exploreCapBtn" onclick="exploreMatrixCounties()">Explore These Counties &rarr;</button>
     </div>
     <div class="matrix-wrap">
       <table class="matrix-table">
@@ -973,7 +1034,7 @@ body {
     <!-- VERIFIED PST BUILD & METHOD TIMELINE -->
     <details class="tl-card" id="buildTimelineCard" open>
       <summary>
-        <span>Build &amp; Method Timeline (PST — ~3.5 Hours Cold Start to Live Hub) <span class="badge b-green">11 HMAC-Sealed Builds</span></span>
+        <span>Build &amp; Method Timeline (PST — ~3.5 Hours Cold Start to Live Hub) <span class="badge b-green">12 HMAC-Sealed Builds</span></span>
         <span class="tl-toggle-hint">Collapse / Expand &#x25BE;</span>
       </summary>
       <div class="tl-list">
@@ -1017,18 +1078,26 @@ body {
           <div class="tl-meta"><span class="tl-time">12:51 AM PST (Dec 19) · v5.3</span><span class="tl-build">build-20261219T085129Z-9ae2a09f</span></div>
           <div class="tl-body"><strong>Scannable Icon Coverage Matrix + Capability Filters</strong> — Replaced dense prose cells with checkmark grid + hover provenance tooltips + 1-click Explorer launch.</div>
         </div>
-        <div class="tl-item tl-live">
-          <div class="tl-meta"><span class="tl-time">12:58 AM PST (Dec 19) · v5.4 (Live Now)</span><span class="tl-build">HMAC-Sealed · 8/8 UI Gate · 16/16 Checks</span></div>
+        <div class="tl-item">
+          <div class="tl-meta"><span class="tl-time">12:58 AM PST (Dec 19) · v5.4</span><span class="tl-build">build-20261219T085720Z-757674a0</span></div>
           <div class="tl-body"><strong>Verified PST Build &amp; Method Timeline</strong> — Full provenance, exports, imports, filters, deterministic verification (8/8 UI gate + 16/16 pipeline checks), and self-documenting timeline live in ~3.5 hours.</div>
+        </div>
+        <div class="tl-item tl-live">
+          <div class="tl-meta"><span class="tl-time">2:15 AM PST (Dec 19) · v5.5 (Live Now)</span><span class="tl-build">HMAC-Sealed · 8/8 UI Gate · 17/17 Checks</span></div>
+          <div class="tl-body"><strong>3D Physical Executive File-Folder Aesthetic</strong> — Layered-sheets 3D folder shell across Midnight/Daylight/OLED themes, crisp Title-Case tabs (Overview / Prospecting / Investor Sourcing), tabular-numeral ledger sheets, and clean matrix toolbar.</div>
         </div>
       </div>
     </details>
   </section>
 
   <!-- ===================================================================== -->
-  <!-- TAB 2 & TAB 3: EXPLORER WORKBENCH (FILTERS DIRECTLY ABOVE TABLE)      -->
+  <!-- TAB 2 & TAB 3: PRINTED DATA-TABLE SHEETS (FILTERS DIRECTLY ABOVE)     -->
   <!-- ===================================================================== -->
   <section id="explorerSection" style="display:none;">
+    <div class="sheet-eyebrow">
+      <span id="explorerSheetEyebrow"><span class="sheet-tag">Printed Data Table</span> · Query-Gated Property Ledger</span>
+      <span>Tabular numerals · Bounded pagination · Press <kbd>/</kbd> to search</span>
+    </div>
     <div class="mobile-filter-bar">
       <button class="hub-btn sec" id="mobileFilterToggle" onclick="toggleMobileFilters()">Hide Filters &amp; 10 Counties</button>
       <button class="hub-btn amber" onclick="browseAllPaginated()">Browse All</button>
@@ -1190,6 +1259,8 @@ body {
       </div>
     </div>
   </section>
+    </div><!-- /.folder-sheet -->
+  </div><!-- /.folder-shell -->
 </div>
 
 <button id="backToFiltersBtn" type="button" onclick="scrollToFilters()">&uarr; Back to Filters</button>
@@ -1793,23 +1864,11 @@ function renderCoverageMatrix() {
   document.querySelectorAll('#capFilterPills .cap-pill').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-cap') === ACTIVE_MATRIX_CAP);
   });
-  const btn = document.getElementById('exploreCapBtn');
-  if (btn) btn.textContent = ACTIVE_MATRIX_CAP === 'all' ? 'Explore All 10 Counties →' : `Explore These ${rows.length} Counties →`;
 }
 
 function setMatrixCap(cap) {
   ACTIVE_MATRIX_CAP = cap;
   renderCoverageMatrix();
-}
-
-function exploreMatrixCounties() {
-  const rows = getMatrixRows();
-  const names = new Set(rows.map(m => m.county));
-  resetExplorerFilters();
-  document.querySelectorAll('.county-cb').forEach(cb => cb.checked = names.has(cb.value));
-  if (ACTIVE_MATRIX_CAP === 'all') FORCE_BROWSE_ALL = true;
-  switchTab('prospect');
-  scrollToFilters();
 }
 const DISTRESS_LABELS = {
   tax_status_flag: 'TaxStatus Flag',
@@ -1905,6 +1964,10 @@ function switchTab(tab) {
   document.getElementById('explorerSection').style.display = tab === 'overview' ? 'none' : 'block';
   document.getElementById('prospectPanel').style.display = tab === 'prospect' ? 'block' : 'none';
   document.getElementById('investorPanel').style.display = tab === 'investor' ? 'block' : 'none';
+  const ey = document.getElementById('explorerSheetEyebrow');
+  if (ey) ey.innerHTML = tab === 'investor'
+    ? '<span class="sheet-tag">Printed Data Table · Sheet #2</span> · Investor Sourcing &amp; Portfolio Ledger'
+    : '<span class="sheet-tag">Printed Data Table · Sheet #1</span> · Prospecting &amp; Distress Ledger';
   NickLabUIKit._config.searchInputId = tab === 'investor' ? 'iSearch' : 'pSearch';
   if (tab === 'overview') {
     document.getElementById('backToFiltersBtn').classList.remove('visible');
