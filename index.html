@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>California 10-County Real Estate Hub v5 — Prospecting &amp; Investor Sourcing</title>
+<title>California 10-County Real Estate Hub v5.2 — Overview, Prospecting &amp; Investor Sourcing</title>
 <style>
 /* ==========================================================================
    NickLab Dashboard UI Kit — nicklab_ui_kit.css (v1.0)
@@ -305,7 +305,7 @@ body {
 /* KPI Grid */
 .nl-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: var(--gap);
   margin-bottom: var(--gap);
 }
@@ -697,7 +697,7 @@ body {
 }
 
 
-  /* Hub v5 Theme-Aware Extensions (mapped onto NickLab UI Kit tokens) */
+  /* Hub v5.2 Theme-Aware Extensions (mapped onto NickLab UI Kit tokens) */
   :root { --green: var(--ok); --amber: var(--warn); --rose: var(--danger); --violet: #a78bfa; --card: var(--surface); --card2: var(--surface-2); }
   [data-theme="daylight"] { --violet: #6d28d9; }
   header.hub-header { padding:14px 20px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:var(--shadow); }
@@ -709,22 +709,51 @@ body {
   .b-rose { background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger); }
   .b-blue { background:rgba(56,189,248,.14); color:var(--accent); border:1px solid var(--accent); }
   .b-violet { background:rgba(167,139,250,.15); color:var(--violet); border:1px solid rgba(167,139,250,.4); }
-  .wrap { padding:14px 20px; max-width:1760px; margin:0 auto; }
-  .tabs { display:flex; gap:10px; margin-bottom:12px; border-bottom:1px solid var(--border); padding-bottom:10px; flex-wrap:wrap; align-items:center; }
-  .tab-btn { background:var(--surface); color:var(--muted); border:1px solid var(--border); padding:8px 16px; border-radius:8px; font-weight:700; font-size:var(--font-size-sm); cursor:pointer; min-height:var(--control-min-h); }
+  .wrap { padding:14px 20px 64px; max-width:1760px; margin:0 auto; }
+  .tabs { display:flex; gap:10px; margin-bottom:14px; border-bottom:1px solid var(--border); padding-bottom:10px; flex-wrap:wrap; align-items:center; }
+  .tab-btn { background:var(--surface); color:var(--muted); border:1px solid var(--border); padding:9px 16px; border-radius:8px; font-weight:700; font-size:var(--font-size-sm); cursor:pointer; min-height:var(--control-min-h); }
+  .tab-btn:hover { border-color:var(--accent); color:var(--text); }
   .tab-btn.active { background:var(--accent); color:var(--accent-contrast); border-color:var(--accent); }
   .dropzone { border:1.5px dashed var(--accent); background:rgba(56,189,248,.07); border-radius:8px; padding:7px 13px; cursor:pointer; font-size:var(--font-size-xs); color:var(--accent); font-weight:600; min-height:var(--control-min-h); display:inline-flex; align-items:center; }
   .dropzone.drag { background:var(--ok-bg); border-color:var(--ok); color:var(--ok); }
+
+  /* Overview Landing Cards */
+  .section-hdr { margin:18px 0 10px; display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; }
+  .section-hdr h2 { margin:0; font-size:var(--font-size-lg); }
+  .section-hdr span { color:var(--muted); font-size:var(--font-size-xs); }
+  .path-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--gap); margin-bottom:16px; }
+  .path-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:15px 16px; cursor:pointer; transition:border-color .15s ease, transform .15s ease; display:flex; flex-direction:column; gap:6px; text-align:left; color:var(--text); }
+  .path-card:hover { border-color:var(--accent); transform:translateY(-2px); background:var(--surface-hover); }
+  .path-card .p-title { font-weight:800; font-size:var(--font-size-base); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .path-card .p-desc { color:var(--muted); font-size:var(--font-size-xs); line-height:1.45; }
+  .path-card .p-cta { color:var(--accent); font-size:var(--font-size-xs); font-weight:700; margin-top:auto; padding-top:4px; }
+
+  .county-cards-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; margin-bottom:18px; }
+  .county-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:12px 14px; cursor:pointer; transition:border-color .14s ease, transform .14s ease; display:flex; flex-direction:column; gap:4px; }
+  .county-card:hover { border-color:var(--accent); transform:translateY(-1px); background:var(--surface-hover); }
+  .county-card .cc-top { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .county-card .cc-name { font-weight:700; font-size:var(--font-size-base); }
+  .county-card .cc-cnt { font-weight:800; color:var(--accent); font-size:var(--font-size-base); }
+  .county-card .cc-meta { color:var(--muted); font-size:var(--font-size-xs); }
+
+  /* Attested Matrix Table */
+  .matrix-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface); margin-bottom:16px; }
+  table.matrix-table { width:100%; border-collapse:collapse; font-size:var(--font-size-xs); }
+  table.matrix-table th, table.matrix-table td { padding:9px 11px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  table.matrix-table th { background:var(--surface-2); color:var(--muted); text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+
+  /* Explorer Workbench & Query Gate */
   .mobile-filter-bar { display:none; margin-bottom:10px; gap:8px; }
-  .topbar { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:var(--card-pad); margin-bottom:var(--gap); display:flex; flex-direction:column; gap:9px; }
-  .county-group { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .workbench { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:var(--card-pad); margin-bottom:var(--gap); box-shadow:var(--shadow); }
+  .wb-block { padding-bottom:11px; margin-bottom:11px; border-bottom:1px solid var(--border); }
+  .wb-block:last-child { padding-bottom:0; margin-bottom:0; border-bottom:none; }
+  .county-group { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }
   .cg-lbl { color:var(--muted); font-size:var(--font-size-xs); text-transform:uppercase; font-weight:700; min-width:105px; letter-spacing:.3px; }
   .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:var(--gap); margin-bottom:var(--gap); }
   .kpi { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 13px; content-visibility:auto; contain-intrinsic-size:0 74px; }
   .kpi .lbl { color:var(--muted); font-size:var(--font-size-xs); text-transform:uppercase; letter-spacing:.4px; }
   .kpi .val { font-size:var(--font-size-xl); font-weight:700; margin-top:3px; }
-  .panel { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:var(--card-pad); margin-bottom:var(--gap); }
-  .filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:9px; align-items:end; }
+  .filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:9px; align-items:end; }
   .fgroup label { display:block; color:var(--muted); font-size:var(--font-size-xs); margin-bottom:4px; }
   .fgroup input, .fgroup select { width:100%; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:7px 9px; font-size:var(--font-size-sm); min-height:var(--control-min-h); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; align-items:center; }
@@ -732,18 +761,35 @@ body {
   .chip.distress { border-color:var(--danger); color:var(--danger); background:var(--danger-bg); }
   .chip.live-dist { border-color:var(--warn); color:var(--warn); background:var(--warn-bg); }
   .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
-  button.hub-btn, .actions button, .td-action button { background:var(--accent); color:var(--accent-contrast); border:1px solid transparent; padding:7px 12px; border-radius:6px; font-weight:700; cursor:pointer; font-size:var(--font-size-xs); min-height:var(--control-min-h); }
+  button.hub-btn, .actions button, .td-action button, .gate-actions button { background:var(--accent); color:var(--accent-contrast); border:1px solid transparent; padding:7px 12px; border-radius:6px; font-weight:700; cursor:pointer; font-size:var(--font-size-xs); min-height:var(--control-min-h); }
   button.sec { background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
   button.green { background:var(--ok); color:#041b0c; }
   button.amber { background:var(--warn); color:#1f1200; }
   button.sm { padding:5px 10px; font-size:var(--font-size-xs); }
+
+  /* Query Gate Card */
+  .query-gate { background:var(--surface); border:1.5px dashed var(--accent); border-radius:12px; padding:28px 20px; text-align:center; margin-bottom:16px; }
+  .query-gate h3 { margin:0 0 8px; font-size:var(--font-size-lg); }
+  .query-gate p { margin:0 0 16px; color:var(--muted); font-size:var(--font-size-sm); max-width:680px; margin-left:auto; margin-right:auto; }
+  .gate-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; }
+
+  /* Paginated Table */
+  .pager-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:9px 13px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:8px; font-size:var(--font-size-xs); }
+  .pager-bar.bottom { margin-top:8px; margin-bottom:0; }
+  .pager-controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   table.hub-table { width:100%; border-collapse:collapse; font-size:var(--font-size-sm); }
   table.hub-table th, table.hub-table td { padding:var(--cell-py) var(--cell-px); border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
   table.hub-table th { background:var(--surface-2); color:var(--muted); position:sticky; top:0; font-weight:600; z-index:2; }
   table.hub-table tbody tr { content-visibility:auto; contain-intrinsic-size:0 68px; }
   table.hub-table tbody tr:hover td { background:var(--surface-hover); }
   a { color:var(--accent); text-decoration:none; }
-  .tbl-wrap { max-height:58vh; overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface); -webkit-overflow-scrolling:touch; }
+  .tbl-wrap { max-height:66vh; overflow:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface); -webkit-overflow-scrolling:touch; }
+
+  /* Sticky Back to Filters Floating Button */
+  #backToFiltersBtn { display:none; position:fixed; right:18px; bottom:18px; z-index:95; min-height:44px; padding:10px 16px; border-radius:999px; background:var(--accent); color:var(--accent-contrast); border:1px solid var(--border); font-weight:800; font-size:13px; cursor:pointer; box-shadow:var(--shadow); }
+  #backToFiltersBtn.visible { display:inline-flex; align-items:center; gap:6px; }
+
+  /* Modal */
   .modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:130; align-items:center; justify-content:center; padding:16px; }
   .modal { background:var(--surface); border:1px solid var(--border); border-radius:12px; max-width:860px; width:100%; max-height:88vh; overflow:auto; padding:20px 24px; color:var(--text); box-shadow:var(--shadow); }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
@@ -754,7 +800,7 @@ body {
   /* MOBILE RESPONSIVE (iPhone / Android Chrome & Safari, >=44px touch targets) */
   @media (max-width: 768px) {
     header.hub-header { padding:12px 14px; }
-    .wrap { padding:10px 12px; }
+    .wrap { padding:10px 12px 76px; }
     .tabs { gap:8px; padding-bottom:10px; }
     .tab-btn { flex:1 1 100%; min-height:44px; text-align:center; }
     .dropzone { width:100%; justify-content:center; text-align:center; padding:10px 12px; min-height:44px; }
@@ -766,7 +812,7 @@ body {
     .cg-lbl { min-width:100%; margin-bottom:2px; }
     .filters { grid-template-columns:1fr; }
     .fgroup input, .fgroup select { min-height:44px; font-size:14px; }
-    .actions button, .tabs button { width:100%; min-height:44px; font-size:13px; }
+    .actions button, .tabs button, .gate-actions button { width:100%; min-height:44px; font-size:13px; }
     .chip { min-height:38px; padding:6px 10px; }
     .tbl-wrap { max-height:none; border:none; background:transparent; overflow:visible; }
     table.hub-table, table.hub-table thead, table.hub-table tbody, table.hub-table th, table.hub-table td, table.hub-table tr { display:block; }
@@ -781,16 +827,17 @@ body {
     .modal { width:96vw; max-width:96vw; max-height:92vh; padding:14px; }
     .grid2 { grid-template-columns:1fr; }
     .modal .actions button { width:100%; min-height:44px; }
+    #backToFiltersBtn { right:12px; bottom:12px; }
   }
 
-  @media print { body { background:#fff; color:#000; } header.hub-header, .nl-heal-banner, .tabs, .mobile-filter-bar, .topbar, .panel, .tbl-wrap, .kpis { display:none !important; } .modal-bg { position:static; background:none; display:block !important; } .modal { border:none; max-height:none; color:#000; background:#fff; } }
+  @media print { body { background:#fff; color:#000; } header.hub-header, .nl-heal-banner, .tabs, .mobile-filter-bar, .workbench, .pager-bar, .tbl-wrap, .kpis, #overviewSection, #backToFiltersBtn { display:none !important; } .modal-bg { position:static; background:none; display:block !important; } .modal { border:none; max-height:none; color:#000; background:#fff; } }
 </style>
 </head>
 <body>
 <header class="hub-header">
   <div class="hub-title">
-    <h1>California Real Estate Hub <span class="badge b-blue">v5 · 10 Live Counties + UI Kit</span></h1>
-    <div class="sub">Live public GIS (2,316 parcels across 10 counties): Fresno, Los Angeles, Monterey, Orange, Riverside, San Bernardino, San Diego, San Joaquin, San Luis Obispo, Ventura · Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to close</div>
+    <h1>California Real Estate Hub <span class="badge b-blue">v5.2 · 10 Live Counties</span></h1>
+    <div class="sub">Attested public GIS (2,316 parcels across 10 counties): Fresno, Los Angeles, Monterey, Orange, Riverside, San Bernardino, San Diego, San Joaquin, San Luis Obispo, Ventura · Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to close</div>
   </div>
   <div class="nl-toolbar" aria-label="Dashboard Customize Bar">
     <div class="nl-control-group" role="group" aria-label="Theme Switcher">
@@ -830,140 +877,235 @@ body {
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab-btn active" id="tabProspect" onclick="switchTab('prospect')">1. Prospecting Focused (Motivated Sellers)</button>
-    <button class="tab-btn" id="tabInvestor" onclick="switchTab('investor')">2. Investor Sourcing Focused (Buyers &amp; Portfolio Landlords)</button>
+  <!-- THREE CLEAR TABS -->
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" id="tabOverview" role="tab" onclick="switchTab('overview')">1. Overview &amp; Paths</button>
+    <button class="tab-btn" id="tabProspect" role="tab" onclick="switchTab('prospect')">2. Prospecting Explorer</button>
+    <button class="tab-btn" id="tabInvestor" role="tab" onclick="switchTab('investor')">3. Investor Sourcing</button>
     <span style="flex:1"></span>
     <button class="hub-btn sec sm" onclick="loadDemoCsv()" title="Preview how PropStream/InvestorBase distress &amp; portfolio rows light up">Try Sample CSV (Demo)</button>
     <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
-      + Drop PropStream / InvestorBase / DataSift CSV (Adds All 7 Court Distress Signals)
+      + Drop PropStream / InvestorBase / DataSift CSV
       <input type="file" id="csvInput" accept=".csv" multiple style="display:none">
     </div>
   </div>
 
-  <div class="kpis" id="kpiStrip"></div>
+  <!-- ===================================================================== -->
+  <!-- TAB 1: OVERVIEW & PATHS (DEFAULT LANDING PAGE — ZERO RAW TABLE ROWS)  -->
+  <!-- ===================================================================== -->
+  <section id="overviewSection">
+    <div class="kpis" id="kpiStrip"></div>
 
-  <div class="mobile-filter-bar">
-    <button class="hub-btn sec" id="mobileFilterToggle" onclick="toggleMobileFilters()">Show Filters &amp; 10 Counties</button>
-    <button class="hub-btn amber" onclick="presetProspectAll()">Show All</button>
-  </div>
+    <div class="section-hdr">
+      <h2>Quick-Launch Paths</h2>
+      <span>Jump directly into a pre-filtered Prospecting or Investor Sourcing query</span>
+    </div>
+    <div class="path-grid" id="quickPathsGrid"></div>
 
-  <div id="filtersCollapsible" class="mob-hidden">
-    <div class="topbar">
-      <div class="county-group">
-        <span class="cg-lbl">SoCal Core (5):</span>
-        <label class="chip" id="clbl_Los Angeles"><input type="checkbox" class="county-cb core-cb" value="Los Angeles" checked> Los Angeles <span class="ccnt" data-c="Los Angeles"></span></label>
-        <label class="chip" id="clbl_Orange"><input type="checkbox" class="county-cb core-cb" value="Orange" checked> Orange <span class="ccnt" data-c="Orange"></span></label>
-        <label class="chip" id="clbl_Riverside"><input type="checkbox" class="county-cb core-cb" value="Riverside" checked> Riverside <span class="ccnt" data-c="Riverside"></span></label>
-        <label class="chip" id="clbl_San Diego"><input type="checkbox" class="county-cb core-cb" value="San Diego" checked> San Diego <span class="ccnt" data-c="San Diego"></span></label>
-        <label class="chip" id="clbl_Ventura"><input type="checkbox" class="county-cb core-cb" value="Ventura" checked> Ventura <span class="ccnt" data-c="Ventura"></span></label>
-      </div>
-      <div class="county-group">
-        <span class="cg-lbl">SoCal Adjacent:</span>
-        <label class="chip" id="clbl_San Bernardino"><input type="checkbox" class="county-cb exp-cb" value="San Bernardino" checked> San Bernardino <span class="ccnt" data-c="San Bernardino"></span></label>
-        <span class="cg-lbl" style="margin-left:8px;min-width:auto;">Central Coast:</span>
-        <label class="chip" id="clbl_Monterey"><input type="checkbox" class="county-cb exp-cb" value="Monterey" checked> Monterey <span class="ccnt" data-c="Monterey"></span></label>
-        <label class="chip" id="clbl_San Luis Obispo"><input type="checkbox" class="county-cb exp-cb" value="San Luis Obispo" checked> San Luis Obispo <span class="ccnt" data-c="San Luis Obispo"></span></label>
-        <span class="cg-lbl" style="margin-left:8px;min-width:auto;">Central Valley:</span>
-        <label class="chip" id="clbl_Fresno"><input type="checkbox" class="county-cb exp-cb" value="Fresno" checked> Fresno <span class="ccnt" data-c="Fresno"></span></label>
-        <label class="chip" id="clbl_San Joaquin"><input type="checkbox" class="county-cb exp-cb" value="San Joaquin" checked> San Joaquin <span class="ccnt" data-c="San Joaquin"></span></label>
-      </div>
-      <div class="county-group" style="justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;">
-        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
-          <button class="hub-btn sec sm" onclick="selectCounties('all')">All 10</button>
-          <button class="hub-btn sec sm" onclick="selectCounties('core')">SoCal Core (5)</button>
-          <button class="hub-btn sec sm" onclick="selectCounties('exp')">Expansion (5)</button>
-          <span style="margin-left:6px;color:var(--muted);font-size:11px;text-transform:uppercase;"><strong>Type:</strong></span>
-          <label class="chip"><input type="checkbox" id="fSfr" checked> SFR (1 Unit)</label>
-          <label class="chip"><input type="checkbox" id="fMulti" checked> 2–4 Unit Multifamily</label>
+    <div class="section-hdr">
+      <h2>10 Live California Counties — Click Any County to Explore</h2>
+      <span>Grouped by region · Click a county card to open Tab 2 pre-filtered to that county</span>
+    </div>
+    <div class="county-cards-grid" id="countyCardsGrid"></div>
+
+    <div class="section-hdr">
+      <h2>Attested Data Coverage &amp; Subscription Matrix</h2>
+      <span>Factual inventory of primary government API fields attested live vs. fields requiring a CSV drop</span>
+    </div>
+    <div class="matrix-wrap">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th>County &amp; Region</th>
+            <th>Primary Government GIS Source</th>
+            <th>Attested Live Public Fields</th>
+            <th>Requires CSV Drop / Paid Data</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Los Angeles</strong> · SoCal Core</td><td>LA County Assessor MapServer + LADBS Socrata + CAL FIRE</td><td>Situs Address, APN, SqFt, Lot, Beds/Baths, Year Built, Base Year Tenure, Assessed Value, Prop 13 Comps, Homeowner Exemp (Absentee), Live Permits, Lat/Lon</td><td>Owner Name, Mailing Address, Court Distress (Bankruptcy, Divorce, NOD, Foreclosure, Probate)</td></tr>
+          <tr><td><strong>Orange</strong> · SoCal Core</td><td>OC GIS Parcels FeatureServer / MapServer</td><td>Site Address, Assessment No (APN), Year Built, Bedrooms</td><td>SqFt, Assessed Value, Tenure, Owner/Mailing, Court Distress</td></tr>
+          <tr><td><strong>Riverside</strong> · SoCal Core</td><td>Riverside County CREST Assessor MapServer</td><td>Situs Address, APN, Class Code (SFR / Duplex–Fourplex), Acreage, Mailing Address (Real Absentee &amp; Portfolio Grouping)</td><td>SqFt, Year Built, Assessed Value, Tenure, Court Distress</td></tr>
+          <tr><td><strong>San Diego</strong> · SoCal Core</td><td>SanGIS Parcels + City of SD DSD Active Permits CSV</td><td>Situs Address, APN, Acreage, Live DSD Permits (Valuation, ADU/JADU units, Scope, Lat/Lon)</td><td>Assessed Value, Tenure, Owner/Mailing (AB 1785 redacted), Court Distress</td></tr>
+          <tr><td><strong>Ventura</strong> · SoCal Core</td><td>Ventura County Parcels MapServer</td><td>Situs Address, APN10, Zone, Acreage, Land &amp; Imp Value, Last Deed Date (`DOC_DT` Tenure)</td><td>SqFt, Year Built, Owner/Mailing, Court Distress</td></tr>
+          <tr><td><strong>San Bernardino</strong> · SoCal Adjacent</td><td>San Bernardino County Parcels FeatureServer</td><td>ParcelNumber, AssessClass/Desc (SFR &amp; Multi), Land &amp; Imp Value, BaseYear Tenure, HomeOwnerExemption (Absentee), Acreage, <strong>Live `TaxStatus` Flags</strong></td><td>Situs Street Address, SqFt, Mailing Address, Owner Name (redacted per CA Gov Code 7928.205), Court Distress</td></tr>
+          <tr><td><strong>Monterey</strong> · Central Coast</td><td>Monterey County Land Records FeatureServer</td><td>APN, City/Community/Subdivision, Land Use &amp; Zoning, Land &amp; Improved Value, GIS SqFt/Acres, Current Document Date Tenure, <strong>Built-in SRA/LRA Fire Hazard</strong></td><td>Situs Street Address, Building SqFt, Owner/Mailing, Court Distress</td></tr>
+          <tr><td><strong>San Luis Obispo</strong> · Central Coast</td><td>SLO County PLN Web Services MapServer</td><td>APN, <strong>Real Assessee Owner Name</strong>, Owner Mailing Address (Real Absentee &amp; Dual-Key Portfolio Grouping), Parcel Area</td><td>Assessed Value, Building SqFt, Tenure, Court Distress</td></tr>
+          <tr><td><strong>Fresno</strong> · Central Valley</td><td>Fresno County Parcel Select MapServer + CAL FIRE</td><td>APN, Situs Address, <strong>Real Owner Name (`NAME1`)</strong>, Mailing Address, Land &amp; Imp Value, Homeowner Exemp, Recording Date Tenure, Acreage, Lat/Lon</td><td>Building SqFt, Year Built, Court Distress</td></tr>
+          <tr><td><strong>San Joaquin</strong> · Central Valley</td><td>San Joaquin County Parcels FeatureServer</td><td>APN, Situs Address, Mailing Address (Real Absentee &amp; Portfolio Grouping), Living SqFt, Lot SqFt, Year Built, Beds/Baths, Land &amp; Imp Value, SFR/Duplex–Fourplex</td><td>Owner Name, Deed Tenure, Court Distress</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- TAB 2 & TAB 3: EXPLORER WORKBENCH (FILTERS DIRECTLY ABOVE TABLE)      -->
+  <!-- ===================================================================== -->
+  <section id="explorerSection" style="display:none;">
+    <div class="mobile-filter-bar">
+      <button class="hub-btn sec" id="mobileFilterToggle" onclick="toggleMobileFilters()">Hide Filters &amp; 10 Counties</button>
+      <button class="hub-btn amber" onclick="browseAllPaginated()">Browse All</button>
+    </div>
+
+    <div id="filtersCollapsible" class="workbench">
+      <!-- Colocated County & Property-Type Selector -->
+      <div class="wb-block">
+        <div class="county-group">
+          <span class="cg-lbl">SoCal Core (5):</span>
+          <label class="chip" id="clbl_Los Angeles"><input type="checkbox" class="county-cb core-cb" value="Los Angeles" checked> Los Angeles <span class="ccnt" data-c="Los Angeles"></span></label>
+          <label class="chip" id="clbl_Orange"><input type="checkbox" class="county-cb core-cb" value="Orange" checked> Orange <span class="ccnt" data-c="Orange"></span></label>
+          <label class="chip" id="clbl_Riverside"><input type="checkbox" class="county-cb core-cb" value="Riverside" checked> Riverside <span class="ccnt" data-c="Riverside"></span></label>
+          <label class="chip" id="clbl_San Diego"><input type="checkbox" class="county-cb core-cb" value="San Diego" checked> San Diego <span class="ccnt" data-c="San Diego"></span></label>
+          <label class="chip" id="clbl_Ventura"><input type="checkbox" class="county-cb core-cb" value="Ventura" checked> Ventura <span class="ccnt" data-c="Ventura"></span></label>
         </div>
-        <div id="statusLine" style="font-size:12px;color:var(--muted);">Loaded 2,316 live public-record parcels across 10 CA counties</div>
-      </div>
-    </div>
-
-    <!-- SECTION 1: PROSPECTING PANEL -->
-    <div class="panel" id="prospectPanel">
-      <div class="chips">
-        <strong style="color:var(--danger);font-size:11px;text-transform:uppercase;">Distressing Factors:</strong>
-        <label class="chip live-dist" id="lbl_tax_status_flag"><input type="checkbox" class="dist-cb" value="tax_status_flag"> TaxStatus Flag (Live SB) <span class="dcnt" data-k="tax_status_flag"></span></label>
-        <label class="chip distress" id="lbl_bankruptcy"><input type="checkbox" class="dist-cb" value="bankruptcy"> Bankruptcy <span class="dcnt" data-k="bankruptcy">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_divorce"><input type="checkbox" class="dist-cb" value="divorce"> Divorce <span class="dcnt" data-k="divorce">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_pre_foreclosure"><input type="checkbox" class="dist-cb" value="pre_foreclosure"> Pre-Foreclosure <span class="dcnt" data-k="pre_foreclosure">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_foreclosure"><input type="checkbox" class="dist-cb" value="foreclosure"> Foreclosure <span class="dcnt" data-k="foreclosure">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_nod"><input type="checkbox" class="dist-cb" value="nod"> Notice of Default (NOD) <span class="dcnt" data-k="nod">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_probate"><input type="checkbox" class="dist-cb" value="probate"> Probate <span class="dcnt" data-k="probate">(0 · drop CSV)</span></label>
-        <label class="chip distress" id="lbl_pre_probate"><input type="checkbox" class="dist-cb" value="pre_probate"> Pre-Probate <span class="dcnt" data-k="pre_probate">(0 · drop CSV)</span></label>
-        <label class="chip"><input type="checkbox" id="pAbsentee"> Absentee Owner</label>
-      </div>
-      <div class="filters">
-        <div class="fgroup"><label>Min Ownership (Yrs)</label><input type="number" id="pMinTenure" value="5" step="1"></div>
-        <div class="fgroup"><label>Min Equity %</label><input type="number" id="pMinEq" value="30" step="5"></div>
-        <div class="fgroup"><label>Max Est. As-Is ($)</label><input type="number" id="pMaxPrice" placeholder="e.g. 1200000" step="25000"></div>
-        <div class="fgroup"><label>Min SqFt</label><input type="number" id="pMinSqft" placeholder="e.g. 1000" step="100"></div>
-        <div class="fgroup"><label>Min Lot SqFt</label><input type="number" id="pMinLot" placeholder="e.g. 5000" step="500"></div>
-        <div class="fgroup"><label>Search City / Address / Owner / APN (/)</label><input type="text" id="pSearch" placeholder="Fresno, SLO, Fontana, LLC..."></div>
-      </div>
-      <div class="actions">
-        <button class="amber" onclick="presetProspectDefault()">Default: 5+ Yrs &amp; 30%+ Equity</button>
-        <button class="sec" onclick="presetProspectAll()">Show All Loaded Parcels (No Min Floor)</button>
-        <button class="green" onclick="exportFilteredCsv('prospecting_skip_trace_list_v5.csv')">Export Prospecting CSV</button>
-      </div>
-    </div>
-
-    <!-- SECTION 2: INVESTOR SOURCING PANEL -->
-    <div class="panel" id="investorPanel" style="display:none;">
-      <div class="filters">
-        <div class="fgroup">
-          <label>Buyer Track</label>
-          <select id="iTrack">
-            <option value="ALL">All Tracks</option>
-            <option value="FIXER">Track A: Needs Extensive Reno (Fixer)</option>
-            <option value="TURNKEY">Track B: Turnkey / Permit-Verified</option>
-            <option value="PORTFOLIO">Multi-Property Portfolio Landlords (2+ Props)</option>
-          </select>
+        <div class="county-group">
+          <span class="cg-lbl">Expansion (5):</span>
+          <label class="chip" id="clbl_San Bernardino"><input type="checkbox" class="county-cb exp-cb" value="San Bernardino" checked> San Bernardino <span class="ccnt" data-c="San Bernardino"></span></label>
+          <label class="chip" id="clbl_Monterey"><input type="checkbox" class="county-cb exp-cb" value="Monterey" checked> Monterey <span class="ccnt" data-c="Monterey"></span></label>
+          <label class="chip" id="clbl_San Luis Obispo"><input type="checkbox" class="county-cb exp-cb" value="San Luis Obispo" checked> San Luis Obispo <span class="ccnt" data-c="San Luis Obispo"></span></label>
+          <label class="chip" id="clbl_Fresno"><input type="checkbox" class="county-cb exp-cb" value="Fresno" checked> Fresno <span class="ccnt" data-c="Fresno"></span></label>
+          <label class="chip" id="clbl_San Joaquin"><input type="checkbox" class="county-cb exp-cb" value="San Joaquin" checked> San Joaquin <span class="ccnt" data-c="San Joaquin"></span></label>
         </div>
-        <div class="fgroup"><label>Max As-Is / Buyer Ceiling ($)</label><input type="number" id="iMaxPrice" placeholder="e.g. 1300000" step="25000"></div>
-        <div class="fgroup"><label>Min SqFt</label><input type="number" id="iMinSqft" placeholder="e.g. 1200" step="100"></div>
-        <div class="fgroup"><label>Max SqFt</label><input type="number" id="iMaxSqft" placeholder="e.g. 3200" step="100"></div>
-        <div class="fgroup"><label>Min Lot SqFt</label><input type="number" id="iMinLot" placeholder="e.g. 5000" step="500"></div>
-        <div class="fgroup"><label>Min Gross Yield %</label><input type="number" id="iMinYield" placeholder="e.g. 4.0" step="0.5"></div>
-        <div class="fgroup"><label>Search City / Owner / Landlord (/)</label><input type="text" id="iSearch" placeholder="city, APN, owner, mailing..."></div>
+        <div class="county-group" style="justify-content:space-between;margin-bottom:0;padding-top:4px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+            <button class="hub-btn sec sm" onclick="selectCounties('all')">All 10</button>
+            <button class="hub-btn sec sm" onclick="selectCounties('core')">SoCal Core (5)</button>
+            <button class="hub-btn sec sm" onclick="selectCounties('exp')">Expansion (5)</button>
+            <button class="hub-btn sec sm" onclick="resetExplorerFilters()">Reset Filters</button>
+            <span style="margin-left:6px;color:var(--muted);font-size:11px;text-transform:uppercase;"><strong>Type:</strong></span>
+            <label class="chip"><input type="checkbox" id="fSfr" checked> SFR (1 Unit)</label>
+            <label class="chip"><input type="checkbox" id="fMulti" checked> 2–4 Unit Multifamily</label>
+          </div>
+          <div id="statusLine" style="font-size:12px;color:var(--muted);">Loaded 2,316 live public-record parcels across 10 CA counties</div>
+        </div>
       </div>
-      <div class="actions">
-        <label class="chip"><input type="checkbox" id="iAduOnly"> ADU / SB 9 Upside Only</label>
-        <label class="chip"><input type="checkbox" id="iNoFire"> Exclude CAL FIRE VHFHSZ</label>
-        <label class="chip"><input type="checkbox" id="iHasPermit"> Has Live Permit</label>
-        <span style="flex:1"></span>
-        <button class="amber" onclick="presetBuyerFixer()">Buyer Track A (Fixer)</button>
-        <button class="green" onclick="presetBuyerTurnkey()">Buyer Track B (Turnkey)</button>
-        <button onclick="openBuyerPacket()">Generate Dual-Track Buyer Packet</button>
-        <button class="sec" onclick="openPortfolioModal()">View Portfolio Landlords (<span id="portCount">0</span>)</button>
-        <button class="sec" onclick="exportFilteredCsv('investor_sourcing_shortlist_v5.csv')">Export Buyer List CSV</button>
+
+      <!-- TAB 2 CONTROLS: PROSPECTING -->
+      <div class="wb-block" id="prospectPanel">
+        <div class="chips">
+          <strong style="color:var(--danger);font-size:11px;text-transform:uppercase;">Distressing Factors:</strong>
+          <label class="chip live-dist" id="lbl_tax_status_flag"><input type="checkbox" class="dist-cb" value="tax_status_flag"> TaxStatus Flag (Live SB) <span class="dcnt" data-k="tax_status_flag"></span></label>
+          <label class="chip distress" id="lbl_bankruptcy"><input type="checkbox" class="dist-cb" value="bankruptcy"> Bankruptcy <span class="dcnt" data-k="bankruptcy">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_divorce"><input type="checkbox" class="dist-cb" value="divorce"> Divorce <span class="dcnt" data-k="divorce">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_pre_foreclosure"><input type="checkbox" class="dist-cb" value="pre_foreclosure"> Pre-Foreclosure <span class="dcnt" data-k="pre_foreclosure">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_foreclosure"><input type="checkbox" class="dist-cb" value="foreclosure"> Foreclosure <span class="dcnt" data-k="foreclosure">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_nod"><input type="checkbox" class="dist-cb" value="nod"> Notice of Default (NOD) <span class="dcnt" data-k="nod">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_probate"><input type="checkbox" class="dist-cb" value="probate"> Probate <span class="dcnt" data-k="probate">(0 · drop CSV)</span></label>
+          <label class="chip distress" id="lbl_pre_probate"><input type="checkbox" class="dist-cb" value="pre_probate"> Pre-Probate <span class="dcnt" data-k="pre_probate">(0 · drop CSV)</span></label>
+          <label class="chip"><input type="checkbox" id="pAbsentee"> Absentee Owner</label>
+        </div>
+        <div class="filters">
+          <div class="fgroup"><label>Min Ownership (Yrs)</label><input type="number" id="pMinTenure" placeholder="e.g. 5" step="1"></div>
+          <div class="fgroup"><label>Min Equity %</label><input type="number" id="pMinEq" placeholder="e.g. 30" step="5"></div>
+          <div class="fgroup"><label>Max Est. As-Is ($)</label><input type="number" id="pMaxPrice" placeholder="e.g. 1200000" step="25000"></div>
+          <div class="fgroup"><label>Min SqFt</label><input type="number" id="pMinSqft" placeholder="e.g. 1000" step="100"></div>
+          <div class="fgroup"><label>Min Lot SqFt</label><input type="number" id="pMinLot" placeholder="e.g. 5000" step="500"></div>
+          <div class="fgroup"><label>Search City / Address / Owner / APN (/)</label><input type="text" id="pSearch" placeholder="Fresno, SLO, Fontana, LLC..."></div>
+        </div>
+        <div class="actions">
+          <button class="amber" onclick="presetProspectDefault()">Preset: 5+ Yrs &amp; 30%+ Equity</button>
+          <button class="sec" onclick="browseAllPaginated()">Browse All (Paginated)</button>
+          <button class="green" onclick="exportFilteredCsv('prospecting_skip_trace_list_v5.csv')">Export Prospecting CSV</button>
+        </div>
+      </div>
+
+      <!-- TAB 3 CONTROLS: INVESTOR SOURCING -->
+      <div class="wb-block" id="investorPanel" style="display:none;">
+        <div class="filters">
+          <div class="fgroup">
+            <label>Buyer Track</label>
+            <select id="iTrack">
+              <option value="ALL">All Tracks</option>
+              <option value="FIXER">Track A: Needs Extensive Reno (Fixer)</option>
+              <option value="TURNKEY">Track B: Turnkey / Permit-Verified</option>
+              <option value="PORTFOLIO">Multi-Property Portfolio Landlords (2+ Props)</option>
+            </select>
+          </div>
+          <div class="fgroup"><label>Max As-Is / Buyer Ceiling ($)</label><input type="number" id="iMaxPrice" placeholder="e.g. 1300000" step="25000"></div>
+          <div class="fgroup"><label>Min SqFt</label><input type="number" id="iMinSqft" placeholder="e.g. 1200" step="100"></div>
+          <div class="fgroup"><label>Max SqFt</label><input type="number" id="iMaxSqft" placeholder="e.g. 3200" step="100"></div>
+          <div class="fgroup"><label>Min Lot SqFt</label><input type="number" id="iMinLot" placeholder="e.g. 5000" step="500"></div>
+          <div class="fgroup"><label>Min Gross Yield %</label><input type="number" id="iMinYield" placeholder="e.g. 4.0" step="0.5"></div>
+          <div class="fgroup"><label>Search City / Owner / Landlord (/)</label><input type="text" id="iSearch" placeholder="city, APN, owner, mailing..."></div>
+        </div>
+        <div class="actions">
+          <label class="chip"><input type="checkbox" id="iAduOnly"> ADU / SB 9 Upside Only</label>
+          <label class="chip"><input type="checkbox" id="iNoFire"> Exclude CAL FIRE VHFHSZ</label>
+          <label class="chip"><input type="checkbox" id="iHasPermit"> Has Live Permit</label>
+          <span style="flex:1"></span>
+          <button class="amber" onclick="presetBuyerFixer()">Buyer Track A (Fixer)</button>
+          <button class="green" onclick="presetBuyerTurnkey()">Buyer Track B (Turnkey)</button>
+          <button onclick="openBuyerPacket()">Generate Dual-Track Buyer Packet</button>
+          <button class="sec" onclick="openPortfolioModal()">View Portfolio Landlords (<span id="portCount">0</span>)</button>
+          <button class="sec" onclick="exportFilteredCsv('investor_sourcing_shortlist_v5.csv')">Export Buyer List CSV</button>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div id="matchCount" style="margin-bottom:8px;color:var(--muted);font-size:12px;"></div>
+    <!-- QUERY-GATE PROMPT (SHOWN WHEN UNFILTERED) -->
+    <div id="queryGatePrompt" class="query-gate">
+      <h3>Select a county, preset, or criteria above to query 2,316 parcels</h3>
+      <p>Query-gated delivery prevents endless scrolling across 10 counties. Choose any county above, type a search term, or launch a 1-click query below:</p>
+      <div class="gate-actions">
+        <button class="amber" onclick="presetProspectDefault()">5+ Yr &amp; 30%+ Equity</button>
+        <button onclick="launchMultiOnly()">2–4 Unit Multifamily Only</button>
+        <button class="sec" onclick="launchCounty('Los Angeles')">Los Angeles County</button>
+        <button class="sec" onclick="launchSbTax()">San Bernardino TaxStatus Flags</button>
+        <button class="sec" onclick="launchPortfolioTrack()">Portfolio Landlords (2+ Props)</button>
+        <button class="sec" onclick="browseAllPaginated()">Browse All (Paginated)</button>
+      </div>
+    </div>
 
-  <div class="tbl-wrap">
-    <table class="hub-table">
-      <thead>
-        <tr>
-          <th data-col="deal_sheet">Deal Sheet</th>
-          <th data-col="property">Property, County &amp; APN</th>
-          <th data-col="type_track">Type &amp; Track</th>
-          <th data-col="tenure_distress" style="cursor:pointer" onclick="sortBy('est_equity_pct')">Tenure, Equity &amp; Distress &#x21C5;</th>
-          <th data-col="valuation" style="cursor:pointer" onclick="sortBy('mao_70')">As-Is / ARV / 70% MAO &#x21C5;</th>
-          <th data-col="size_year">Size &amp; Year</th>
-          <th data-col="owner_permits">Owner, Permits &amp; Mailing</th>
-          <th data-col="rent_adu_fire">Rent / ADU / Fire</th>
-          <th data-col="links">Links</th>
-        </tr>
-      </thead>
-      <tbody id="tbody"></tbody>
-    </table>
-  </div>
+    <!-- BOUNDED PAGINATED RESULTS -->
+    <div id="resultsContainer" style="display:none;">
+      <div class="pager-bar">
+        <div id="matchCount" style="font-weight:600;"></div>
+        <div class="pager-controls">
+          <label style="color:var(--muted);">Rows/page:
+            <select id="pageSizeSelect" class="nl-select" style="min-height:32px;padding:2px 6px;" onchange="changePageSize(this.value)">
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <button class="hub-btn sec sm" id="prevPageTop" onclick="stepPage(-1)">&larr; Prev</button>
+          <span id="pageIndicatorTop" style="padding:0 6px;color:var(--muted);">Page 1</span>
+          <button class="hub-btn sec sm" id="nextPageTop" onclick="stepPage(1)">Next &rarr;</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table class="hub-table">
+          <thead>
+            <tr>
+              <th data-col="deal_sheet">Deal Sheet</th>
+              <th data-col="property">Property, County &amp; APN</th>
+              <th data-col="type_track">Type &amp; Track</th>
+              <th data-col="tenure_distress" style="cursor:pointer" onclick="sortBy('est_equity_pct')">Tenure, Equity &amp; Distress &#x21C5;</th>
+              <th data-col="valuation" style="cursor:pointer" onclick="sortBy('mao_70')">As-Is / ARV / 70% MAO &#x21C5;</th>
+              <th data-col="size_year">Size &amp; Year</th>
+              <th data-col="owner_permits">Owner, Permits &amp; Mailing</th>
+              <th data-col="rent_adu_fire">Rent / ADU / Fire</th>
+              <th data-col="links">Links</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="pager-bar bottom">
+        <div id="matchCountBottom" style="color:var(--muted);"></div>
+        <div class="pager-controls">
+          <button class="hub-btn sec sm" id="prevPageBot" onclick="stepPage(-1)">&larr; Prev</button>
+          <span id="pageIndicatorBot" style="padding:0 6px;color:var(--muted);">Page 1</span>
+          <button class="hub-btn sec sm" id="nextPageBot" onclick="stepPage(1)">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
+
+<button id="backToFiltersBtn" type="button" onclick="scrollToFilters()">&uarr; Back to Filters</button>
 
 <div class="modal-bg" id="modalBg" onclick="if(event.target===this) closeModal()">
   <div class="modal" id="modalContent"></div>
@@ -1385,8 +1527,11 @@ const INITIAL_DATA = [{"source": "LA_County_Public_Assessor", "county": "Los Ang
 let PORTFOLIO = [{"group_key_type": "Owner Name", "landlord_label": "ONCE UPON A TIME LP", "owner_name": "ONCE UPON A TIME LP", "mailing_address": "750 PISMO ST, SLO, CA 93401", "property_count": 13, "counties": "San Luis Obispo", "cities": "San Luis Obispo", "property_types": "SFR", "sample_addresses": "750 PISMO ST, San Luis Obispo, CA 93401 | 750 PISMO ST, San Luis Obispo, CA 93401 | 750 PISMO ST, San Luis Obispo, CA 93401 | 750 PISMO ST, San Luis Obispo, CA 93401"}, {"group_key_type": "Mailing Address", "landlord_label": "6939 N FAIRFAX, FIREBAUGH CA 93622", "owner_name": "VON ALLMAN CHRIS", "mailing_address": "6939 N FAIRFAX, FIREBAUGH CA 93622", "property_count": 9, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "42198 VALERIA AVE, Dos Palos, CA 93620 | 41844 VALERIA AVE, Dos Palos, CA 93620 | 41516 VALERIA AVE, Dos Palos, CA 93620 | 42056 VALERIA AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "6133 BRISTOL PKWY STE 270, CULVER CITY, CA 90230", "owner_name": "", "mailing_address": "6133 BRISTOL PKWY STE 270, CULVER CITY, CA 90230", "property_count": 6, "counties": "San Joaquin", "cities": "San Joaquin Co.", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "TRACY CA 95376 | TRACY CA 95376 | TRACY CA 95376 | TRACY CA 95376"}, {"group_key_type": "Mailing Address", "landlord_label": "19450 NUTHATCH ST, PERRIS CA 92570", "owner_name": "", "mailing_address": "19450 NUTHATCH ST, PERRIS CA 92570", "property_count": 5, "counties": "Riverside", "cities": "Riverside", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "11394 MAGNOLIA AVE, Riverside, CA 92505 | 11382 MAGNOLIA AVE, Riverside, CA 92505 | 11358 MAGNOLIA ST, Riverside, CA 92505 | 11346 MAGNOLIA ST, Riverside, CA 92505"}, {"group_key_type": "Mailing Address", "landlord_label": "3890 N DEL NORTE, KERMAN CA 93630", "owner_name": "SRAN JASBIR S & SHINDERPAL K TRS", "mailing_address": "3890 N DEL NORTE, KERMAN CA 93630", "property_count": 5, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4741 N DICKENSON AVE, Fresno, CA 93723 | 3810 N DICKENSON AVE, Fresno, CA 93723 | 3775 N ROLINDA AVE, Fresno, CA 93723 | 3673 N ROLINDA AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "41787 W SHAIN, DOS PALOS CA 93620", "owner_name": "BRINKLEY DAVID TRS", "mailing_address": "41787 W SHAIN, DOS PALOS CA 93620", "property_count": 4, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "15415 HUDSON AVE, Dos Palos, CA 93620 | 41787 SHAIN AVE, Dos Palos, CA 93620 | 41871 SHAIN AVE, Dos Palos, CA 93620 | 14900 HUDSON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "ATASCADERO UNIFIED SCH DISTR   (999)", "owner_name": "ATASCADERO UNIFIED SCH DISTR   (999)", "mailing_address": "5601 W MALL, ATASCADERO, CA 93422", "property_count": 4, "counties": "San Luis Obispo", "cities": "Atascadero", "property_types": "SFR", "sample_addresses": "5601 W MALL, Atascadero, CA 93422 | 5601 W MALL, Atascadero, CA 93422 | 5601 W MALL, Atascadero, CA 93422 | 5601 W MALL, Atascadero, CA 93422"}, {"group_key_type": "Owner Name", "landlord_label": "GERINGER DOROTHY A TRUSTEE", "owner_name": "GERINGER DOROTHY A TRUSTEE", "mailing_address": "3262 N DICKENSON, FRESNO CA 93723", "property_count": 4, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4104 N ROLINDA AVE, Fresno, CA 93723 | 4084 N DICKENSON AVE, Fresno, CA 93723 | 4142 N DICKENSON AVE, Fresno, CA 93723 | 3252 N DICKENSON AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "OAK COUNTRY LUMBER LLC", "owner_name": "OAK COUNTRY LUMBER LLC", "mailing_address": "PO BOX 3810, SLO, CA 93403", "property_count": 4, "counties": "San Luis Obispo", "cities": "San Luis Obispo", "property_types": "SFR", "sample_addresses": "PO BOX 3810, San Luis Obispo, CA 93403 | PO BOX 3810, San Luis Obispo, CA 93403 | PO BOX 3810, San Luis Obispo, CA 93403 | PO BOX 3810, San Luis Obispo, CA 93403"}, {"group_key_type": "Owner Name", "landlord_label": "TREDER JON P TRE ETAL", "owner_name": "TREDER JON P TRE ETAL", "mailing_address": "14655 CHISPA RD, ATASCADERO, CA 93422", "property_count": 4, "counties": "San Luis Obispo", "cities": "Atascadero", "property_types": "SFR", "sample_addresses": "14655 CHISPA RD, Atascadero, CA 93422 | 14655 CHISPA RD, Atascadero, CA 93422 | 14655 CHISPA RD, Atascadero, CA 93422 | 14655 CHISPA RD, Atascadero, CA 93422"}, {"group_key_type": "Owner Name", "landlord_label": "VON ALLMAN CHRIS", "owner_name": "VON ALLMAN CHRIS", "mailing_address": "16345 N HUDSON, DOS PALOS CA 93620", "property_count": 4, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "42198 VALERIA AVE, Dos Palos, CA 93620 | 41690 VALERIA AVE, Dos Palos, CA 93620 | 41701 VALERIA AVE, Dos Palos, CA 93620 | 16345 HUDSON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "10260 W SHIELDS, FRESNO CA 93723", "owner_name": "PANACH SARVJEET SINGH & HARJINDER KAUR", "mailing_address": "10260 W SHIELDS, FRESNO CA 93723", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4015 N DICKENSON AVE, Fresno, CA 93723 | 3134 N DOWER AVE, Fresno, CA 93723 | 10260 W SHIELDS AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "1037 QUINN RD, COLLIERVILLE, TN 38017", "owner_name": "", "mailing_address": "1037 QUINN RD, COLLIERVILLE, TN 38017", "property_count": 3, "counties": "San Joaquin", "cities": "Ri", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "428 S WALNUT AV, Ri, CA | 420 S WALNUT AV, Ri, CA | 136 THIRD ST, Ri, CA"}, {"group_key_type": "Mailing Address", "landlord_label": "1225 N GROVE ST, ANAHEIM CA 92806", "owner_name": "", "mailing_address": "1225 N GROVE ST, ANAHEIM CA 92806", "property_count": 3, "counties": "Riverside", "cities": "Riverside", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "10670 COLLETTE AVE, Riverside, CA 92505 | 10662 BONNER ST, Riverside, CA 92505 | 4191 POLK ST, Riverside, CA 92505"}, {"group_key_type": "Mailing Address", "landlord_label": "15770 SLOVER AVE UNIT A, FONTANA CA 92337", "owner_name": "", "mailing_address": "15770 SLOVER AVE UNIT A, FONTANA CA 92337", "property_count": 3, "counties": "Riverside", "cities": "Corona", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "1135 W 9TH ST, Corona, CA 92882 | 1150 W 9TH ST, Corona, CA 92882 | 1145 W 9TH ST, Corona, CA 92882"}, {"group_key_type": "Mailing Address", "landlord_label": "1637 SANDALWOOD AVE, FULLERTON CA 92835", "owner_name": "", "mailing_address": "1637 SANDALWOOD AVE, FULLERTON CA 92835", "property_count": 3, "counties": "Riverside", "cities": "Corona", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "860 S SHERMAN AVE, Corona, CA 92882 | 1260 W 9TH ST, Corona, CA 92882 | 1265 W 9TH ST, Corona, CA 92882"}, {"group_key_type": "Mailing Address", "landlord_label": "900 TOPAZ LN, RIPON, CA 95366", "owner_name": "", "mailing_address": "900 TOPAZ LN, RIPON, CA 95366", "property_count": 3, "counties": "San Joaquin", "cities": "Ri", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "633 S WALNUT AV, Ri, CA | 623 S WALNUT AV, Ri, CA | 204 THIRD ST, Ri, CA 95366"}, {"group_key_type": "Owner Name", "landlord_label": "BRINKLEY DAVID TRS", "owner_name": "BRINKLEY DAVID TRS", "mailing_address": "41787 W SHAIN, DOS PALOS CA 93620", "property_count": 3, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "41787 SHAIN AVE, Dos Palos, CA 93620 | 41871 SHAIN AVE, Dos Palos, CA 93620 | 14900 HUDSON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "DINO REAL ESTATE LLC", "owner_name": "DINO REAL ESTATE LLC", "mailing_address": "19777 SOLANA DR, SARATOGA CA 95070", "property_count": 3, "counties": "Fresno", "cities": "Firebaugh", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "297 N ST, Firebaugh, CA 93622 | 321 N ST, Firebaugh, CA 93622 | 275 N ST, Firebaugh, CA 93622"}, {"group_key_type": "Owner Name", "landlord_label": "ENGELMAN NORMAN P TRUSTEE", "owner_name": "ENGELMAN NORMAN P TRUSTEE", "mailing_address": "3099 N ROLINDA, FRESNO CA 93722", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3099 N ROLINDA AVE, Fresno, CA 93723 | 9645 W DAKOTA AVE, Fresno, CA 93723 | 3275 N ROLINDA AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "GSW FARMS LLC", "owner_name": "GSW FARMS LLC", "mailing_address": "695 W CROMWELL #102, FRESNO CA 93711", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "10310 W DAKOTA AVE, Fresno, CA 93723 | 3825 N BISHOP AVE, Fresno, CA 93723 | 3488 N BIOLA AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "HERNANDEZ ALICIA", "owner_name": "HERNANDEZ ALICIA", "mailing_address": "PO BOX 1056, SANTA MARGARITA, CA 93453", "property_count": 3, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 1056, Santa Margarita, CA 93453 | PO BOX 1056, Santa Margarita, CA 93453 | PO BOX 1056, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "HUNGER ALBERT & JERRI TRS", "owner_name": "HUNGER ALBERT & JERRI TRS", "mailing_address": "9030 N HESS ST #126, HAYDEN ID 83835", "property_count": 3, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "17152 EVANS AVE, Dos Palos, CA 93620 | 43534 VALERIA AVE, Dos Palos, CA 93620 | 16869 EVANS AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "P O BOX 305, DOS PALOS CA 93620", "owner_name": "REDFERN RANCHES", "mailing_address": "P O BOX 305, DOS PALOS CA 93620", "property_count": 3, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "44018 MERRILL AVE, Dos Palos, CA 93620 | 39705 VALERIA AVE, Dos Palos, CA 93620 | 14664 BRANNON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "PO BOX 995, SANTA MARGARITA, CA 93453", "owner_name": "SWITZER GASOLINE ALLEY LLC", "mailing_address": "PO BOX 995, SANTA MARGARITA, CA 93453", "property_count": 3, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 995, Santa Margarita, CA 93453 | PO BOX 995, Santa Margarita, CA 93453 | PO BOX 995, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "PRADO FARMS LLC", "owner_name": "PRADO FARMS LLC", "mailing_address": "P O BOX 130, HELM CA 93627", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4349 N FLOYD AVE, Fresno, CA 93723 | 4045 N FLOYD AVE, Fresno, CA 93723 | 4022 N BISHOP AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "REBENSDORF JERALD F & CHERYL L TRS", "owner_name": "REBENSDORF JERALD F & CHERYL L TRS", "mailing_address": "6199 N ROLINDA, FRESNO CA 93722", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4762 N ROLINDA AVE, Fresno, CA 93723 | 4394 N DOWER AVE, Fresno, CA 93723 | 4254 N JAMESON AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "SAN LUISITO RANCH CO LLC", "owner_name": "SAN LUISITO RANCH CO LLC", "mailing_address": "1020 E MINERAL KING AVE, VISALIA, CA 93292", "property_count": 3, "counties": "San Luis Obispo", "cities": "San Luis Obispo Co.", "property_types": "SFR", "sample_addresses": "APN 070-051-020 (SLO Parcel), San Luis Obispo Co., CA | APN 070-051-018 (SLO Parcel), San Luis Obispo Co., CA | APN 070-031-002 (SLO Parcel), San Luis Obispo Co., CA"}, {"group_key_type": "Owner Name", "landlord_label": "SMITH THOMAS G & SIMONE B", "owner_name": "SMITH THOMAS G & SIMONE B", "mailing_address": "PO BOX 1013, SANTA MARGARITA, CA 93453", "property_count": 3, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 1013, Santa Margarita, CA 93453 | PO BOX 1013, Santa Margarita, CA 93453 | PO BOX 1013, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "SRAN JASBIR S & SHINDERPAL K TRS", "owner_name": "SRAN JASBIR S & SHINDERPAL K TRS", "mailing_address": "3890 N DEL NORTE, KERMAN CA 93620", "property_count": 3, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4741 N DICKENSON AVE, Fresno, CA 93723 | 3775 N ROLINDA AVE, Fresno, CA 93723 | 10910 W SHIELDS AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "1087 SANTA ROSA, SLO, CA 93408", "owner_name": "", "mailing_address": "1087 SANTA ROSA, SLO, CA 93408", "property_count": 2, "counties": "San Luis Obispo", "cities": "San Luis Obispo", "property_types": "SFR", "sample_addresses": "1087 SANTA ROSA, San Luis Obispo, CA 93408 | 1087 SANTA ROSA, San Luis Obispo, CA 93408"}, {"group_key_type": "Mailing Address", "landlord_label": "13140 W SHAW, KERMAN CA 93630", "owner_name": "CUBRE ANTHONY F JR TRS", "mailing_address": "13140 W SHAW, KERMAN CA 93630", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4336 N DICKENSON AVE, Fresno, CA 93723 | 9830 W DAKOTA AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "15385 N NEWCOMB, DOS PALOS CA 93620", "owner_name": "MANCEBO JOHN J & SHARON S TRUSTEES", "mailing_address": "15385 N NEWCOMB, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "17676 DAVIDSON AVE, Dos Palos, CA 93620 | 15385 N NEWCOMB AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "16222 FAIRFAX AVE, DOS PALOS CA 93620", "owner_name": "HOWARD  BRIAN R & KRISTINE", "mailing_address": "16222 FAIRFAX AVE, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "16222 FAIRFAX AVE, Dos Palos, CA 93620 | 16254 FAIRFAX AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "200 SUBURBAN RD STE B, SLO, CA 93401", "owner_name": "MARGARITA PLAZA LLC", "mailing_address": "200 SUBURBAN RD STE B, SLO, CA 93401", "property_count": 2, "counties": "San Luis Obispo", "cities": "San Luis Obispo", "property_types": "SFR", "sample_addresses": "200 SUBURBAN RD STE B, San Luis Obispo, CA 93401 | 200 SUBURBAN RD STE B, San Luis Obispo, CA 93401"}, {"group_key_type": "Mailing Address", "landlord_label": "207 CALLE POTRANCA, SAN CLEMENTE CA 92672", "owner_name": "", "mailing_address": "207 CALLE POTRANCA, SAN CLEMENTE CA 92672", "property_count": 2, "counties": "Riverside", "cities": "Corona", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "870 S SHERMAN AVE, Corona, CA 92882 | 925 S SHERMAN AVE, Corona, CA 92882"}, {"group_key_type": "Mailing Address", "landlord_label": "3099 N ROLINDA, FRESNO CA 93723", "owner_name": "ENGELMAN NORMAN P TRUSTEE", "mailing_address": "3099 N ROLINDA, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "9645 W DAKOTA AVE, Fresno, CA 93723 | 3275 N ROLINDA AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "33600 S KOSTER RD, TRACY, CA 95304", "owner_name": "", "mailing_address": "33600 S KOSTER RD, TRACY, CA 95304", "property_count": 2, "counties": "San Joaquin", "cities": "Tracy / Unincorp.", "property_types": "SFR", "sample_addresses": "33720 S KOSTER RD, Tracy / Unincorp., CA | 32291 S BIRD RD, Tracy / Unincorp., CA"}, {"group_key_type": "Mailing Address", "landlord_label": "3616 N DOWER, FRESNO CA 93722", "owner_name": "REBENSDORF LELAND G", "mailing_address": "3616 N DOWER, FRESNO CA 93722", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4204 N DOWER AVE, Fresno, CA 93723 | 3616 N DOWER AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "41699 MERRILL, DOS PALOS CA 93620", "owner_name": "WORRELL DIANE M", "mailing_address": "41699 MERRILL, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "15988 FAIRFAX AVE, Dos Palos, CA 93620 | 41699 MERRILL AVE, Dos Palos, CA 93620"}, {"group_key_type": "Mailing Address", "landlord_label": "4375 N WESTLAWN, FRESNO CA 93723", "owner_name": "SEIBERT FARMS LLC", "mailing_address": "4375 N WESTLAWN, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4375 N WESTLAWN AVE, Fresno, CA 93723 | 4434 N ROLINDA AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "4600 N BISHOP, FRESNO CA 93723", "owner_name": "HUBER CAROLYN E TRUSTEE", "mailing_address": "4600 N BISHOP, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4600 N BISHOP AVE, Fresno, CA 93723 | 12361 W ASHLAN AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "7571 N REMINGTON #104, FRESNO CA 93711", "owner_name": "GSW FARMS LLC", "mailing_address": "7571 N REMINGTON #104, FRESNO CA 93711", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "10310 W DAKOTA AVE, Fresno, CA 93723 | 3825 N BISHOP AVE, Fresno, CA 93723"}, {"group_key_type": "Mailing Address", "landlord_label": "7990 TASSAJARA CREEK RD, SANTA MARGARITA, CA 93453", "owner_name": "HANLEY JENNIFER A ETAL", "mailing_address": "7990 TASSAJARA CREEK RD, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "7990 TASSAJARA CREEK RD, Santa Margarita, CA 93453 | 7990 TASSAJARA CREEK RD, Santa Margarita, CA 93453"}, {"group_key_type": "Mailing Address", "landlord_label": "8285 VERITAS RD, MANTECA, CA 95337", "owner_name": "", "mailing_address": "8285 VERITAS RD, MANTECA, CA 95337", "property_count": 2, "counties": "San Joaquin", "cities": "Ri", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "1007 ROBERT AV, Ri, CA | 737 ROBERT AV, Ri, CA"}, {"group_key_type": "Owner Name", "landlord_label": "ANNA HARRIS FARMING LLC", "owner_name": "ANNA HARRIS FARMING LLC", "mailing_address": "7583 N VAN NESS, FRESNO CA 93711", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "2495 N FLOYD AVE, Fresno, CA 93723 | 11455 W SHIELDS AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "BRINKLEY GREG & KRISTY TRUSTEES", "owner_name": "BRINKLEY GREG & KRISTY TRUSTEES", "mailing_address": "41787 W SHAIN, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "15415 HUDSON AVE, Dos Palos, CA 93620 | 42361 MERRILL AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "BURBACH PAMELA L", "owner_name": "BURBACH PAMELA L", "mailing_address": "43044 VALERIA, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "43044 VALERIA AVE, Dos Palos, CA 93620 | 42876 VALERIA AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "DEVENCENZI STEPHEN A TRE ETAL", "owner_name": "DEVENCENZI STEPHEN A TRE ETAL", "mailing_address": "2960 HAWKHILL LN, SLO, CA 93405", "property_count": 2, "counties": "San Luis Obispo", "cities": "San Luis Obispo", "property_types": "SFR", "sample_addresses": "2960 HAWKHILL LN, San Luis Obispo, CA 93405 | 2960 HAWKHILL LN, San Luis Obispo, CA 93405"}, {"group_key_type": "Owner Name", "landlord_label": "FREEMAN CARL D & OPAL M TRUSTEES", "owner_name": "FREEMAN CARL D & OPAL M TRUSTEES", "mailing_address": "4639 N WESTLAWN, FRESNO CA 93722", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4670 N ROLINDA AVE, Fresno, CA 93723 | 4639 N WESTLAWN AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "HOWARD ORCHARD LLC", "owner_name": "HOWARD ORCHARD LLC", "mailing_address": "2100 MCKINNEY AVE #1500, DALLAS TX 75201", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4094 N JAMESON AVE, Fresno, CA 93723 | 3712 N JAMESON AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "KAHIRA NIRMAL S & SURINDER K TRUSTEES", "owner_name": "KAHIRA NIRMAL S & SURINDER K TRUSTEES", "mailing_address": "2677 N WESTLAWN, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3864 N ROLINDA AVE, Fresno, CA 93723 | 9320 W DAKOTA AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "KENNEY MELISSA", "owner_name": "KENNEY MELISSA", "mailing_address": "5185 VENADA AVE, ATASCADERO, CA 93422", "property_count": 2, "counties": "San Luis Obispo", "cities": "Atascadero", "property_types": "SFR", "sample_addresses": "5185 VENADA AVE, Atascadero, CA 93422 | 5185 VENADA AVE, Atascadero, CA 93422"}, {"group_key_type": "Owner Name", "landlord_label": "L & S AG PROPERTIES LLC", "owner_name": "L & S AG PROPERTIES LLC", "mailing_address": "6263 N DOWER, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4815 N DOWER AVE, Fresno, CA 93723 | 4434 N JAMESON AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "MAG 5 LAND & CATTLE", "owner_name": "MAG 5 LAND & CATTLE", "mailing_address": "10600 W GETTYSBURG, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4615 N DOWER AVE, Fresno, CA 93723 | 10600 W GETTYSBURG AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "MCADAMS BRENDA L TRE ETAL", "owner_name": "MCADAMS BRENDA L TRE ETAL", "mailing_address": "PO BOX 59, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 59, Santa Margarita, CA 93453 | PO BOX 59, Santa Margarita, CA 93453"}, {"group_key_type": "Mailing Address", "landlord_label": "P O BOX 1238, GUASTI CA 91743", "owner_name": "", "mailing_address": "P O BOX 1238, GUASTI CA 91743", "property_count": 2, "counties": "Riverside", "cities": "Corona", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "993 S SMITH AVE, Corona, CA 92882 | 995 S SMITH AVE, Corona, CA 92882"}, {"group_key_type": "Mailing Address", "landlord_label": "P O BOX 64, DOS PALOS CA 93620", "owner_name": "HUNGER WILLIAM PAUL", "mailing_address": "P O BOX 64, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "18540 DAVIDSON AVE, Dos Palos, CA 93620 | 18755 N DAVIDSON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "PANACH SARVJEET SINGH & HARJINDER KAUR", "owner_name": "PANACH SARVJEET SINGH & HARJINDER KAUR", "mailing_address": "10260 W SHIELDS, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3134 N DOWER AVE, Fresno, CA 93723 | 10260 W SHIELDS AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "PINTOR CRISTINO R III & DIANA L", "owner_name": "PINTOR CRISTINO R III & DIANA L", "mailing_address": "PO BOX 801, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 801, Santa Margarita, CA 93453 | PO BOX 801, Santa Margarita, CA 93453"}, {"group_key_type": "Mailing Address", "landlord_label": "PO BOX 211, RIPON, CA 95366", "owner_name": "", "mailing_address": "PO BOX 211, RIPON, CA 95366", "property_count": 2, "counties": "San Joaquin", "cities": "Ri", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "614 S WALNUT AV, Ri, CA 95366 | 606 S WALNUT AV, Ri, CA 95366"}, {"group_key_type": "Mailing Address", "landlord_label": "PO BOX 413, SANTA MARGARITA, CA 93453", "owner_name": "DECOU LADONNA C ETAL", "mailing_address": "PO BOX 413, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 413, Santa Margarita, CA 93453 | PO BOX 413, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "REDFERN RANCHES", "owner_name": "REDFERN RANCHES", "mailing_address": "P O BOX 305, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "44018 MERRILL AVE, Dos Palos, CA 93620 | 14664 BRANNON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "REITZ DENNIS & SHERRY", "owner_name": "REITZ DENNIS & SHERRY", "mailing_address": "3465 N DOWER, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "10751 W DAKOTA AVE, Fresno, CA 93706 | 3465 N DOWER AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "REX INVESTMENT PROPERTIES LLC ETAL", "owner_name": "REX INVESTMENT PROPERTIES LLC ETAL", "mailing_address": "PO BOX 6062, ATASCADERO, CA 93423", "property_count": 2, "counties": "San Luis Obispo", "cities": "Atascadero", "property_types": "SFR", "sample_addresses": "PO BOX 6062, Atascadero, CA 93423 | PO BOX 6062, Atascadero, CA 93423"}, {"group_key_type": "Owner Name", "landlord_label": "RUSHING GINA TRUSTEE", "owner_name": "RUSHING GINA TRUSTEE", "mailing_address": "11599 W SHAW, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "4165 N FLOYD AVE, Fresno, CA 93723 | 11599 W SHAW AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "SABLAN OSCAR M & MARCIA E", "owner_name": "SABLAN OSCAR M & MARCIA E", "mailing_address": "P O BOX 306, FIREBAUGH CA 93622", "property_count": 2, "counties": "Fresno", "cities": "Firebaugh", "property_types": "2-4_Unit_Multifamily", "sample_addresses": "927 O ST, Firebaugh, CA 93622 | 855 Q ST, Firebaugh, CA 93622"}, {"group_key_type": "Owner Name", "landlord_label": "SALTER ALVIN J TRE ETAL", "owner_name": "SALTER ALVIN J TRE ETAL", "mailing_address": "14080 SAN ANTONIO RD, ATASCADERO, CA 93422", "property_count": 2, "counties": "San Luis Obispo", "cities": "Atascadero", "property_types": "SFR", "sample_addresses": "14080 SAN ANTONIO RD, Atascadero, CA 93422 | 14080 SAN ANTONIO RD, Atascadero, CA 93422"}, {"group_key_type": "Owner Name", "landlord_label": "SANTA MARGARITA FIRE DISTR     (949)", "owner_name": "SANTA MARGARITA FIRE DISTR     (949)", "mailing_address": "PO BOX 67, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 67, Santa Margarita, CA 93453 | PO BOX 67, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "SIMONE JENNIFER L TRS", "owner_name": "SIMONE JENNIFER L TRS", "mailing_address": "4540 N GARFIELD, FRESNO CA 93723", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3187 N DICKENSON AVE, Fresno, CA 93723 | 10200 W SHIELDS AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "SRAN JASBIR S & SHINDERPAL K TRUSTEES", "owner_name": "SRAN JASBIR S & SHINDERPAL K TRUSTEES", "mailing_address": "3890 N DEL NORTE, KERMAN CA 93630", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3810 N DICKENSON AVE, Fresno, CA 93723 | 3200 N JAMESON AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "SULLIVAN GEORGE A", "owner_name": "SULLIVAN GEORGE A", "mailing_address": "PO BOX 531, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 531, Santa Margarita, CA 93453 | PO BOX 531, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "SWITZER JOEL A TRE ETAL", "owner_name": "SWITZER JOEL A TRE ETAL", "mailing_address": "PO BOX 995, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 995, Santa Margarita, CA 93453 | PO BOX 995, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "VILLA GLORIA M TRE", "owner_name": "VILLA GLORIA M TRE", "mailing_address": "PO BOX 304, SANTA MARGARITA, CA 93453", "property_count": 2, "counties": "San Luis Obispo", "cities": "Santa Margarita", "property_types": "SFR", "sample_addresses": "PO BOX 304, Santa Margarita, CA 93453 | PO BOX 304, Santa Margarita, CA 93453"}, {"group_key_type": "Owner Name", "landlord_label": "VILLANE MERRIE F TRUSTEE", "owner_name": "VILLANE MERRIE F TRUSTEE", "mailing_address": "3309 N DOWER, FRESNO CA 93722", "property_count": 2, "counties": "Fresno", "cities": "Fresno", "property_types": "SFR", "sample_addresses": "3309 N DOWER AVE, Fresno, CA 93723 | 3263 N DOWER AVE, Fresno, CA 93723"}, {"group_key_type": "Owner Name", "landlord_label": "VON ALLMAN MARION J & VAUGHN TRUSTEES", "owner_name": "VON ALLMAN MARION J & VAUGHN TRUSTEES", "mailing_address": "41844 W VALERIA, DOS PALOS CA 93620", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "41844 VALERIA AVE, Dos Palos, CA 93620 | 43215 VALERIA AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "VON ALLMAN VAUGHN TRUSTEE", "owner_name": "VON ALLMAN VAUGHN TRUSTEE", "mailing_address": "6939 N FAIRFAX, FIREBAUGH CA 93622", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "41516 VALERIA AVE, Dos Palos, CA 93620 | 16554 HUDSON AVE, Dos Palos, CA 93620"}, {"group_key_type": "Owner Name", "landlord_label": "VONALLMAN CHRIS D", "owner_name": "VONALLMAN CHRIS D", "mailing_address": "6939 N FAIRFAX, FIREBAUGH CA 93622", "property_count": 2, "counties": "Fresno", "cities": "Dos Palos", "property_types": "SFR", "sample_addresses": "42056 VALERIA AVE, Dos Palos, CA 93620 | 41845 MERRILL AVE, Dos Palos, CA 93620"}];
 let DATA = INITIAL_DATA.slice();
 let FILTERED = [];
-let ACTIVE_TAB = 'prospect';
+let ACTIVE_TAB = 'overview';
 let SORT_COL = '', SORT_DIR = -1;
+let PAGE = 1;
+let PAGE_SIZE = (window.innerWidth <= 768) ? 25 : 50;
+let FORCE_BROWSE_ALL = false;
 
 const TABLE_COLUMNS = [
   { key: 'deal_sheet', label: 'Deal Sheet' },
@@ -1400,10 +1545,19 @@ const TABLE_COLUMNS = [
   { key: 'links', label: 'Links' }
 ];
 
-const ALL_COUNTIES = [
-  'Los Angeles','Orange','Riverside','San Diego','Ventura',
-  'San Bernardino','Monterey','San Luis Obispo','Fresno','San Joaquin'
+const COUNTY_META = [
+  { name: 'Los Angeles', region: 'SoCal Core', highlight: 'Prop 13 Comps + LADBS Permits' },
+  { name: 'Orange', region: 'SoCal Core', highlight: 'Live OC GIS Parcels' },
+  { name: 'Riverside', region: 'SoCal Core', highlight: 'Mailing Absentee + 2–4 Unit' },
+  { name: 'San Diego', region: 'SoCal Core', highlight: 'SanGIS + Live DSD Permits' },
+  { name: 'Ventura', region: 'SoCal Core', highlight: 'Deed Tenure (DOC_DT)' },
+  { name: 'San Bernardino', region: 'SoCal Adjacent', highlight: 'Live TaxStatus Flags + BaseYear' },
+  { name: 'Monterey', region: 'Central Coast', highlight: 'Built-in SRA/LRA Fire Hazard' },
+  { name: 'San Luis Obispo', region: 'Central Coast', highlight: 'Real Assessee Owner Names' },
+  { name: 'Fresno', region: 'Central Valley', highlight: 'Real Owner Names + Lat/Lon' },
+  { name: 'San Joaquin', region: 'Central Valley', highlight: 'Full SqFt + Year Built + Multi' }
 ];
+const ALL_COUNTIES = COUNTY_META.map(c => c.name);
 const DISTRESS_LABELS = {
   tax_status_flag: 'TaxStatus Flag',
   bankruptcy: 'Bankruptcy', divorce: 'Divorce', pre_foreclosure: 'Pre-Foreclosure',
@@ -1476,7 +1630,39 @@ function toggleMobileFilters() {
   btn.textContent = hidden ? 'Show Filters & 10 Counties' : 'Hide Filters & 10 Counties';
 }
 
+function scrollToFilters() {
+  const el = document.getElementById('explorerSection');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('backToFiltersBtn');
+  if (!btn) return;
+  const show = ACTIVE_TAB !== 'overview' && window.scrollY > 320;
+  btn.classList.toggle('visible', show);
+}, { passive: true });
+
+function switchTab(tab) {
+  ACTIVE_TAB = tab;
+  PAGE = 1;
+  document.getElementById('tabOverview').classList.toggle('active', tab === 'overview');
+  document.getElementById('tabProspect').classList.toggle('active', tab === 'prospect');
+  document.getElementById('tabInvestor').classList.toggle('active', tab === 'investor');
+  document.getElementById('overviewSection').style.display = tab === 'overview' ? 'block' : 'none';
+  document.getElementById('explorerSection').style.display = tab === 'overview' ? 'none' : 'block';
+  document.getElementById('prospectPanel').style.display = tab === 'prospect' ? 'block' : 'none';
+  document.getElementById('investorPanel').style.display = tab === 'investor' ? 'block' : 'none';
+  NickLabUIKit._config.searchInputId = tab === 'investor' ? 'iSearch' : 'pSearch';
+  if (tab === 'overview') {
+    document.getElementById('backToFiltersBtn').classList.remove('visible');
+  } else {
+    render();
+  }
+}
+
 function selectCounties(mode) {
+  FORCE_BROWSE_ALL = false;
+  PAGE = 1;
   document.querySelectorAll('.county-cb').forEach(cb => {
     if (mode === 'all') cb.checked = true;
     else if (mode === 'core') cb.checked = cb.classList.contains('core-cb');
@@ -1485,24 +1671,87 @@ function selectCounties(mode) {
   render();
 }
 
-function switchTab(tab) {
-  ACTIVE_TAB = tab;
-  NickLabUIKit._config.searchInputId = tab === 'investor' ? 'iSearch' : 'pSearch';
-  document.getElementById('tabProspect').classList.toggle('active', tab === 'prospect');
-  document.getElementById('tabInvestor').classList.toggle('active', tab === 'investor');
-  document.getElementById('prospectPanel').style.display = tab === 'prospect' ? 'block' : 'none';
-  document.getElementById('investorPanel').style.display = tab === 'investor' ? 'block' : 'none';
+function resetExplorerFilters() {
+  FORCE_BROWSE_ALL = false;
+  PAGE = 1;
+  document.querySelectorAll('.county-cb').forEach(cb => cb.checked = true);
+  document.getElementById('fSfr').checked = true;
+  document.getElementById('fMulti').checked = true;
+  document.querySelectorAll('.dist-cb').forEach(c => c.checked = false);
+  ['pMinTenure','pMinEq','pMaxPrice','pMinSqft','pMinLot','pSearch','iMaxPrice','iMinSqft','iMaxSqft','iMinLot','iMinYield','iSearch'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('pAbsentee').checked = false;
+  document.getElementById('iTrack').value = 'ALL';
+  document.getElementById('iAduOnly').checked = false;
+  document.getElementById('iNoFire').checked = false;
+  document.getElementById('iHasPermit').checked = false;
+  render();
+}
+
+/* Quick-Launch Jump Helpers from Tab 1 Overview */
+function launchCounty(countyName) {
+  resetExplorerFilters();
+  document.querySelectorAll('.county-cb').forEach(cb => cb.checked = (cb.value === countyName));
+  switchTab('prospect');
+  scrollToFilters();
+}
+function launchProspectDefault() {
+  resetExplorerFilters();
+  document.getElementById('pMinTenure').value = '5';
+  document.getElementById('pMinEq').value = '30';
+  switchTab('prospect');
+  scrollToFilters();
+}
+function launchMultiOnly() {
+  resetExplorerFilters();
+  document.getElementById('fSfr').checked = false;
+  document.getElementById('fMulti').checked = true;
+  switchTab('prospect');
+  scrollToFilters();
+}
+function launchSbTax() {
+  resetExplorerFilters();
+  document.querySelectorAll('.county-cb').forEach(cb => cb.checked = (cb.value === 'San Bernardino'));
+  const taxCb = document.querySelector('.dist-cb[value="tax_status_flag"]');
+  if (taxCb) taxCb.checked = true;
+  switchTab('prospect');
+  scrollToFilters();
+}
+function launchPortfolioTrack() {
+  resetExplorerFilters();
+  document.getElementById('iTrack').value = 'PORTFOLIO';
+  switchTab('investor');
+  scrollToFilters();
+}
+function browseAllPaginated() {
+  FORCE_BROWSE_ALL = true;
+  PAGE = 1;
   render();
 }
 
 function sortBy(col) {
   if (SORT_COL === col) SORT_DIR *= -1; else { SORT_COL = col; SORT_DIR = -1; }
   DATA.sort((a, b) => ((a[col] || 0) - (b[col] || 0)) * SORT_DIR);
+  PAGE = 1;
   render();
 }
 
+function changePageSize(val) {
+  PAGE_SIZE = parseInt(val, 10) || 50;
+  PAGE = 1;
+  render();
+}
+
+function stepPage(delta) {
+  const totalPages = Math.max(1, Math.ceil(FILTERED.length / PAGE_SIZE));
+  PAGE = Math.max(1, Math.min(totalPages, PAGE + delta));
+  render();
+  scrollToFilters();
+}
+
 function rebuildKpis() {
-  let pRule=0, multi=0, fix=0, turn=0, abs=0, dist=0;
+  let pRule=0, multi=0, fix=0, turn=0, abs=0, dist=0, sbTax=0;
   const dCounts = { tax_status_flag:0, bankruptcy:0, divorce:0, pre_foreclosure:0, foreclosure:0, nod:0, probate:0, pre_probate:0 };
   const cCounts = {};
   for (const c of ALL_COUNTIES) cCounts[c] = 0;
@@ -1514,6 +1763,7 @@ function rebuildKpis() {
     if ((r.condition_track||'').startsWith('Turnkey')) turn++;
     if (r.absentee_owner) abs++;
     if (Object.values(r.distress||{}).some(Boolean)) dist++;
+    if (r.distress && r.distress.tax_status_flag) sbTax++;
     for (const k of Object.keys(dCounts)) if (r.distress && r.distress[k]) dCounts[k]++;
   }
   document.querySelectorAll('.ccnt').forEach(sp => {
@@ -1540,6 +1790,80 @@ function rebuildKpis() {
     <div class="kpi"><div class="lbl">Track B: Turnkey</div><div class="val" style="color:var(--ok)">${turn.toLocaleString()}</div></div>
     <div class="kpi"><div class="lbl">Absentee Owners</div><div class="val">${abs.toLocaleString()}</div></div>
     <div class="kpi"><div class="lbl">Portfolio Landlords</div><div class="val" style="color:var(--accent)">${PORTFOLIO.length.toLocaleString()}</div></div>`;
+
+  /* Overview Quick-Launch Path Cards */
+  document.getElementById('quickPathsGrid').innerHTML = `
+    <button type="button" class="path-card" onclick="launchProspectDefault()">
+      <div class="p-title"><span>Prospecting: 5+ Yr &amp; 30%+ Equity</span><span class="badge b-amber">${pRule.toLocaleString()}</span></div>
+      <div class="p-desc">Long-tenure, high-equity homeowners across live assessor base years &amp; deed dates.</div>
+      <div class="p-cta">Open in Prospecting Explorer &rarr;</div>
+    </button>
+    <button type="button" class="path-card" onclick="launchMultiOnly()">
+      <div class="p-title"><span>2–4 Unit Multifamily</span><span class="badge b-violet">${multi.toLocaleString()}</span></div>
+      <div class="p-desc">Duplex, triplex, and fourplex inventory across LA, Riverside, San Bernardino, Fresno, San Joaquin &amp; SD.</div>
+      <div class="p-cta">Explore 2–4 Unit Deals &rarr;</div>
+    </button>
+    <button type="button" class="path-card" onclick="launchPortfolioTrack()">
+      <div class="p-title"><span>Portfolio Landlords (2+ Props)</span><span class="badge b-green">${PORTFOLIO.length.toLocaleString()}</span></div>
+      <div class="p-desc">Dual-key grouped multi-property owners by Owner Name (SLO, Fresno) &amp; Mailing Address (RivCo, SJ).</div>
+      <div class="p-cta">Open in Investor Sourcing &rarr;</div>
+    </button>
+    <button type="button" class="path-card" onclick="launchSbTax()">
+      <div class="p-title"><span>San Bernardino TaxStatus Flags</span><span class="badge b-rose">${sbTax.toLocaleString()}</span></div>
+      <div class="p-desc">Live public non-standard TaxStatus parcels surfaced directly from San Bernardino County GIS.</div>
+      <div class="p-cta">Inspect TaxStatus Parcels &rarr;</div>
+    </button>
+    <button type="button" class="path-card" onclick="document.getElementById('csvInput').click()">
+      <div class="p-title"><span>Drop PropStream / InvestorBase CSV</span><span class="badge b-blue">7 Distress</span></div>
+      <div class="p-desc">Merge Bankruptcy, Divorce, NOD, Foreclosure, Probate &amp; Pre-Probate locally in your browser.</div>
+      <div class="p-cta">Upload CSV File &rarr;</div>
+    </button>`;
+
+  /* Overview Interactive 10-County Cards */
+  document.getElementById('countyCardsGrid').innerHTML = COUNTY_META.map(cm => `
+    <div class="county-card" role="button" tabindex="0" onclick="launchCounty('${cm.name}')" onkeydown="if(event.key==='Enter')launchCounty('${cm.name}')">
+      <div class="cc-top">
+        <span class="cc-name">${cm.name}</span>
+        <span class="cc-cnt">${(cCounts[cm.name] || 0).toLocaleString()}</span>
+      </div>
+      <div class="cc-meta"><span class="badge b-blue" style="font-size:10px;padding:1px 6px;">${cm.region}</span></div>
+      <div class="cc-meta">${cm.highlight}</div>
+    </div>`).join('');
+}
+
+function isQueryNarrowed() {
+  if (FORCE_BROWSE_ALL) return true;
+  const checkedCounties = document.querySelectorAll('.county-cb:checked').length;
+  if (checkedCounties > 0 && checkedCounties < ALL_COUNTIES.length) return true;
+  const wantSfr = document.getElementById('fSfr').checked;
+  const wantMulti = document.getElementById('fMulti').checked;
+  if (!wantSfr || !wantMulti) return true;
+
+  if (ACTIVE_TAB === 'prospect') {
+    if (parseFloat(document.getElementById('pMinTenure').value) > 0) return true;
+    if (parseFloat(document.getElementById('pMinEq').value) > 0) return true;
+    if (parseFloat(document.getElementById('pMaxPrice').value) > 0) return true;
+    if (parseFloat(document.getElementById('pMinSqft').value) > 0) return true;
+    if (parseFloat(document.getElementById('pMinLot').value) > 0) return true;
+    if ((document.getElementById('pSearch').value || '').trim().length > 0) return true;
+    if (document.getElementById('pAbsentee').checked) return true;
+    if (document.querySelectorAll('.dist-cb:checked').length > 0) return true;
+    return false;
+  }
+  if (ACTIVE_TAB === 'investor') {
+    if (document.getElementById('iTrack').value !== 'ALL') return true;
+    if (parseFloat(document.getElementById('iMaxPrice').value) > 0) return true;
+    if (parseFloat(document.getElementById('iMinSqft').value) > 0) return true;
+    if (parseFloat(document.getElementById('iMaxSqft').value) > 0) return true;
+    if (parseFloat(document.getElementById('iMinLot').value) > 0) return true;
+    if (parseFloat(document.getElementById('iMinYield').value) > 0) return true;
+    if ((document.getElementById('iSearch').value || '').trim().length > 0) return true;
+    if (document.getElementById('iAduOnly').checked) return true;
+    if (document.getElementById('iNoFire').checked) return true;
+    if (document.getElementById('iHasPermit').checked) return true;
+    return false;
+  }
+  return false;
 }
 
 function getFiltered() {
@@ -1607,9 +1931,44 @@ function getFiltered() {
 }
 
 function render() {
+  if (ACTIVE_TAB === 'overview') return;
+  const gateEl = document.getElementById('queryGatePrompt');
+  const resEl = document.getElementById('resultsContainer');
+
+  if (!isQueryNarrowed()) {
+    FILTERED = [];
+    gateEl.style.display = 'block';
+    resEl.style.display = 'none';
+    document.getElementById('tbody').innerHTML = '';
+    return;
+  }
+
+  gateEl.style.display = 'none';
+  resEl.style.display = 'block';
   FILTERED = getFiltered();
-  document.getElementById('matchCount').textContent = `[${ACTIVE_TAB === 'prospect' ? 'PROSPECTING' : 'INVESTOR SOURCING'}] Showing ${Math.min(FILTERED.length, 250)} of ${FILTERED.length.toLocaleString()} matching properties (out of ${DATA.length.toLocaleString()} total across 10 CA counties)`;
-  const safeRes = NickLabUIKit.safeRenderRows(FILTERED.slice(0, 250), (r, idx) => {
+
+  const totalPages = Math.max(1, Math.ceil(FILTERED.length / PAGE_SIZE));
+  if (PAGE > totalPages) PAGE = totalPages;
+  const startIdx = (PAGE - 1) * PAGE_SIZE;
+  const endIdx = Math.min(FILTERED.length, startIdx + PAGE_SIZE);
+  const pageRows = FILTERED.slice(startIdx, endIdx);
+
+  const label = ACTIVE_TAB === 'prospect' ? 'PROSPECTING' : 'INVESTOR SOURCING';
+  const summaryTxt = FILTERED.length
+    ? `[${label}] Showing ${(startIdx + 1).toLocaleString()}–${endIdx.toLocaleString()} of ${FILTERED.length.toLocaleString()} matching properties (out of ${DATA.length.toLocaleString()})`
+    : `[${label}] 0 matching properties (out of ${DATA.length.toLocaleString()})`;
+  document.getElementById('matchCount').textContent = summaryTxt;
+  document.getElementById('matchCountBottom').textContent = summaryTxt;
+  const pTxt = `Page ${PAGE} of ${totalPages}`;
+  document.getElementById('pageIndicatorTop').textContent = pTxt;
+  document.getElementById('pageIndicatorBot').textContent = pTxt;
+  document.getElementById('prevPageTop').disabled = PAGE <= 1;
+  document.getElementById('prevPageBot').disabled = PAGE <= 1;
+  document.getElementById('nextPageTop').disabled = PAGE >= totalPages;
+  document.getElementById('nextPageBot').disabled = PAGE >= totalPages;
+
+  const safeRes = NickLabUIKit.safeRenderRows(pageRows, (r, localIdx) => {
+    const absIdx = startIdx + localIdx;
     const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(r.address || '');
     const zilUrl = 'https://www.zillow.com/homes/' + encodeURIComponent(r.address || '') + '_rb/';
     const dBadges = Object.entries(r.distress || {}).filter(([,v]) => v).map(([k]) => `<span class="badge ${k==='tax_status_flag'?'b-amber':'b-rose'}">${DISTRESS_LABELS[k]||k}</span>`).join(' ');
@@ -1624,7 +1983,7 @@ function render() {
     const portHtml = (r.portfolio_count || 1) >= 2 ? `<div style="margin-top:3px"><span class="badge b-green">Portfolio Owner (${r.portfolio_count} props)</span></div>` : '';
     const ownerHtml = r.owner_name ? `<div style="color:var(--text);font-weight:600;font-size:11px">Owner: ${NickLabUIKit.escapeHtml(r.owner_name)}</div>` : '';
     return `<tr>
-      <td class="td-action" data-col="deal_sheet"><button class="sm" onclick="openDealSheet(${idx})">Deal Sheet</button></td>
+      <td class="td-action" data-col="deal_sheet"><button class="sm" onclick="openDealSheet(${absIdx})">Deal Sheet</button></td>
       <td data-col="property" data-label="Property & APN"><strong>${NickLabUIKit.escapeHtml(r.address)}</strong><div style="color:var(--muted);font-size:11px">${NickLabUIKit.escapeHtml(r.county)} Co. · ${NickLabUIKit.escapeHtml(r.city)} · APN ${NickLabUIKit.escapeHtml(r.apn)}</div></td>
       <td data-col="type_track" data-label="Type & Track">${typeBadge} ${trackBadge} ${r.absentee_owner ? '<span class="badge b-violet">Absentee</span>' : ''}</td>
       <td data-col="tenure_distress" data-label="Tenure, Equity & Distress"><strong>${r.ownership_years ? r.ownership_years + ' yrs' : '—'}</strong> · Eq: <strong>${r.est_equity_pct ? r.est_equity_pct + '%' : '—'}</strong><div style="margin-top:4px">${dBadges || '<span style="color:var(--muted);font-size:11px">No distress flag</span>'}</div>${taxSub}</td>
@@ -1635,7 +1994,7 @@ function render() {
       <td data-col="links" data-label="Links"><a href="${mapUrl}" target="_blank">Maps</a> · <a href="${zilUrl}" target="_blank">Zillow</a></td>
     </tr>`;
   });
-  document.getElementById('tbody').innerHTML = safeRes.html || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">No properties match current filters. Click "Show All Loaded Parcels" to remove the 5yr/30% floor.</td></tr>';
+  document.getElementById('tbody').innerHTML = safeRes.html || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">No properties match current filters. Adjust filters above or click "Reset Filters".</td></tr>';
   NickLabUIKit.applyColumnVisibility();
 }
 
@@ -1751,8 +2110,13 @@ async function handleCsvFiles(files) {
     }
   }
   recomputePortfolio();
-  rebuildKpis(); render();
+  rebuildKpis();
   document.getElementById('statusLine').textContent = `CSV Merged: ${merged} existing parcels enriched + ${added} new leads imported.`;
+  if (ACTIVE_TAB === 'overview') {
+    launchProspectDefault();
+  } else {
+    render();
+  }
 }
 
 function loadDemoCsv() {
@@ -1769,6 +2133,7 @@ function loadDemoCsv() {
 
 function openDealSheet(idx) {
   const r = FILTERED[idx];
+  if (!r) return;
   const dList = Object.entries(r.distress||{}).filter(([,v])=>v).map(([k])=>DISTRESS_LABELS[k]).join(', ') || 'None flagged';
   const brief = [
     `CALIFORNIA 10-COUNTY INVESTOR / PROSPECTING BRIEF — ${r.address}`,
@@ -1794,8 +2159,9 @@ function openDealSheet(idx) {
 }
 
 function openBuyerPacket() {
-  const fixers = FILTERED.filter(r => (r.condition_track||'').startsWith('Fixer')).slice(0, 8);
-  const turnkeys = FILTERED.filter(r => (r.condition_track||'').startsWith('Turnkey')).slice(0, 8);
+  const src = FILTERED.length ? FILTERED : DATA;
+  const fixers = src.filter(r => (r.condition_track||'').startsWith('Fixer')).slice(0, 8);
+  const turnkeys = src.filter(r => (r.condition_track||'').startsWith('Turnkey')).slice(0, 8);
   const lines = [
     'CALIFORNIA 10-COUNTY DUAL-TRACK BUYER PACKET (SFR + 2-4 Unit)',
     '=============================================================',
@@ -1825,16 +2191,18 @@ function openPortfolioModal() {
 
 function copyBrief() { NickLabUIKit.copyText(document.getElementById('briefTxt').textContent).then(() => alert('Copied!')); }
 function closeModal() { document.getElementById('modalBg').style.display = 'none'; }
-function presetProspectDefault() { document.getElementById('pMinTenure').value = '5'; document.getElementById('pMinEq').value = '30'; document.querySelectorAll('.dist-cb').forEach(c=>c.checked=false); render(); }
-function presetProspectAll() { document.getElementById('pMinTenure').value = ''; document.getElementById('pMinEq').value = ''; document.querySelectorAll('.dist-cb').forEach(c=>c.checked=false); render(); }
-function presetBuyerFixer() { document.getElementById('iTrack').value = 'FIXER'; render(); }
-function presetBuyerTurnkey() { document.getElementById('iTrack').value = 'TURNKEY'; render(); }
+function presetProspectDefault() { FORCE_BROWSE_ALL = false; PAGE = 1; document.getElementById('pMinTenure').value = '5'; document.getElementById('pMinEq').value = '30'; document.querySelectorAll('.dist-cb').forEach(c=>c.checked=false); render(); }
+function presetBuyerFixer() { FORCE_BROWSE_ALL = false; PAGE = 1; document.getElementById('iTrack').value = 'FIXER'; render(); }
+function presetBuyerTurnkey() { FORCE_BROWSE_ALL = false; PAGE = 1; document.getElementById('iTrack').value = 'TURNKEY'; render(); }
 function exportFilteredCsv(filename) {
+  const rows = FILTERED.length ? FILTERED : DATA;
   const cols = ['address','city','county','zip','apn','owner_name','property_type','units','condition_track','ownership_years','est_equity_pct','absentee_owner','tax_status','est_market_value','est_arv','mao_70','sqft','lot_sqft','year_built','permit_count','max_permit_val','hud_rent_mo','gross_yield_pct','adu_sb9_flag','fire_hazard_zone','mailing_address','portfolio_count','source'];
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = [cols.join(','), ...FILTERED.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const csv = [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})); a.download = filename; a.click();
 }
+
+document.getElementById('pageSizeSelect').value = String(PAGE_SIZE);
 
 NickLabUIKit.init({
   storageKey: 'socal_proptech_v5_ui_prefs',
@@ -1842,6 +2210,8 @@ NickLabUIKit.init({
   searchInputId: 'pSearch',
   getFilterState: () => ({
     activeTab: ACTIVE_TAB,
+    page: PAGE,
+    pageSize: PAGE_SIZE,
     counties: Array.from(document.querySelectorAll('.county-cb:checked')).map(c => c.value),
     search: ACTIVE_TAB === 'investor' ? document.getElementById('iSearch').value : document.getElementById('pSearch').value
   }),
@@ -1856,11 +2226,19 @@ const dz = document.getElementById('dropzone');
 ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('drag'); }));
 dz.addEventListener('drop', e => handleCsvFiles(e.dataTransfer.files));
 document.getElementById('csvInput').addEventListener('change', e => handleCsvFiles(e.target.files));
-document.querySelectorAll('input, select').forEach(el => { if (el.id !== 'csvInput' && !el.closest('#nlColPickerMenu')) el.addEventListener('input', render); });
-document.querySelectorAll('input[type=checkbox]').forEach(el => { if (!el.closest('#nlColPickerMenu')) el.addEventListener('change', render); });
+document.querySelectorAll('input, select').forEach(el => {
+  if (el.id !== 'csvInput' && el.id !== 'pageSizeSelect' && !el.closest('#nlColPickerMenu')) {
+    el.addEventListener('input', () => { PAGE = 1; render(); });
+  }
+});
+document.querySelectorAll('input[type=checkbox]').forEach(el => {
+  if (!el.closest('#nlColPickerMenu')) {
+    el.addEventListener('change', () => { PAGE = 1; render(); });
+  }
+});
 
 rebuildKpis();
-render();
+switchTab('overview');
 </script>
 </body>
 </html>
