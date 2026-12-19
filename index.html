@@ -100,13 +100,13 @@
   <div class="panel" id="prospectPanel">
     <div class="chips">
       <strong style="color:var(--rose);font-size:11px;text-transform:uppercase;">Distressing Factors (Auto-Mapped from CSV Drops + Live Public Signals):</strong>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="bankruptcy"> Bankruptcy</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="divorce"> Divorce</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="pre_foreclosure"> Pre-Foreclosure</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="foreclosure"> Foreclosure</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="nod"> Notice of Default (NOD)</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="probate"> Probate</label>
-      <label class="chip distress"><input type="checkbox" class="dist-cb" value="pre_probate"> Pre-Probate</label>
+      <label class="chip distress" id="lbl_bankruptcy"><input type="checkbox" class="dist-cb" value="bankruptcy"> Bankruptcy <span class="dcnt" data-k="bankruptcy">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_divorce"><input type="checkbox" class="dist-cb" value="divorce"> Divorce <span class="dcnt" data-k="divorce">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_pre_foreclosure"><input type="checkbox" class="dist-cb" value="pre_foreclosure"> Pre-Foreclosure <span class="dcnt" data-k="pre_foreclosure">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_foreclosure"><input type="checkbox" class="dist-cb" value="foreclosure"> Foreclosure <span class="dcnt" data-k="foreclosure">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_nod"><input type="checkbox" class="dist-cb" value="nod"> Notice of Default (NOD) <span class="dcnt" data-k="nod">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_probate"><input type="checkbox" class="dist-cb" value="probate"> Probate <span class="dcnt" data-k="probate">(0 · drop CSV)</span></label>
+      <label class="chip distress" id="lbl_pre_probate"><input type="checkbox" class="dist-cb" value="pre_probate"> Pre-Probate <span class="dcnt" data-k="pre_probate">(0 · drop CSV)</span></label>
       <label class="chip"><input type="checkbox" id="pAbsentee"> Absentee Owner</label>
     </div>
     <div class="filters">
@@ -215,6 +215,7 @@ function switchTab(tab) {
 
 function rebuildKpis() {
   let pRule=0, multi=0, fix=0, turn=0, abs=0, dist=0, byo=0;
+  const dCounts = { bankruptcy:0, divorce:0, pre_foreclosure:0, foreclosure:0, nod:0, probate:0, pre_probate:0 };
   for (const r of DATA) {
     if ((r.ownership_years >= 5 && r.est_equity_pct >= 30) || Object.values(r.distress||{}).some(Boolean)) pRule++;
     if (r.property_type === '2-4_Unit_Multifamily') multi++;
@@ -222,8 +223,16 @@ function rebuildKpis() {
     if ((r.condition_track||'').startsWith('Turnkey')) turn++;
     if (r.absentee_owner) abs++;
     if (Object.values(r.distress||{}).some(Boolean)) dist++;
+    for (const k of Object.keys(dCounts)) if (r.distress && r.distress[k]) dCounts[k]++;
     if (r.byo_merged) byo++;
   }
+  document.querySelectorAll('.dcnt').forEach(sp => {
+    const k = sp.getAttribute('data-k');
+    const n = dCounts[k] || 0;
+    sp.textContent = n > 0 ? `(${n})` : '(0 · drop CSV)';
+    const lbl = document.getElementById('lbl_' + k);
+    if (lbl) lbl.style.opacity = n > 0 ? '1' : '0.62';
+  });
   document.getElementById('portCount').textContent = PORTFOLIO.length;
   document.getElementById('kpiStrip').innerHTML = `
     <div class="kpi"><div class="lbl">5-County Parcels</div><div class="val">${DATA.length}</div></div>
