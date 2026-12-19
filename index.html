@@ -697,17 +697,20 @@ body {
 }
 
 
-  /* Hub v5.5 Theme-Aware 3D File-Folder Extensions (mapped onto NickLab UI Kit tokens) */
+  /* Hub v5.5.1 Theme-Aware 3D File-Folder Extensions (mapped onto NickLab UI Kit tokens) */
   :root, [data-theme="midnight"] {
     --green: var(--ok); --amber: var(--warn); --rose: var(--danger); --violet: #a78bfa; --card: var(--surface); --card2: var(--surface-2);
-    --folder-sheet-bg: #121826; --folder-tab-inactive: #0c121e; --folder-stack-1: #0e1421; --folder-stack-2: #0a0f19; --folder-seam: rgba(0, 0, 0, 0.55); --folder-bevel: rgba(255, 255, 255, 0.09);
+    --folder-sheet-bg: #121826; --folder-tab-inactive: #202c42; --folder-tab-hover: #293854; --folder-tab-border: #3e5275; --folder-tab-text: #cbd5e1;
+    --folder-stack-1: #182234; --folder-stack-2: #222f47; --folder-seam: rgba(0, 0, 0, 0.65); --folder-bevel: rgba(255, 255, 255, 0.14);
   }
   [data-theme="daylight"] {
     --violet: #6d28d9;
-    --folder-sheet-bg: #ffffff; --folder-tab-inactive: #e4ebf5; --folder-stack-1: #f1f5f9; --folder-stack-2: #e2e8f0; --folder-seam: rgba(15, 23, 42, 0.16); --folder-bevel: rgba(255, 255, 255, 0.85);
+    --folder-sheet-bg: #ffffff; --folder-tab-inactive: #e4ebf5; --folder-tab-hover: #eef2f8; --folder-tab-border: #cbd5e1; --folder-tab-text: #475569;
+    --folder-stack-1: #f1f5f9; --folder-stack-2: #e2e8f0; --folder-seam: rgba(15, 23, 42, 0.16); --folder-bevel: rgba(255, 255, 255, 0.85);
   }
   [data-theme="oled"] {
-    --folder-sheet-bg: #0a0a0c; --folder-tab-inactive: #040406; --folder-stack-1: #070709; --folder-stack-2: #030305; --folder-seam: rgba(0, 0, 0, 0.9); --folder-bevel: rgba(255, 255, 255, 0.08);
+    --folder-sheet-bg: #0a0a0c; --folder-tab-inactive: #1c2230; --folder-tab-hover: #262f42; --folder-tab-border: #3b4760; --folder-tab-text: #d4dce8;
+    --folder-stack-1: #141923; --folder-stack-2: #1e2533; --folder-seam: rgba(0, 0, 0, 0.92); --folder-bevel: rgba(255, 255, 255, 0.14);
   }
   header.hub-header { padding:14px 20px; background:var(--surface); border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:var(--shadow); }
   .hub-title h1 { margin:0; font-size:var(--font-size-lg); letter-spacing:-0.2px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
@@ -727,15 +730,15 @@ body {
   .folder-tab {
     position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px;
     min-height:44px; padding:10px 22px; border-radius:12px 12px 0 0;
-    background:var(--folder-tab-inactive); color:var(--muted);
-    border:1px solid var(--border); border-bottom:1px solid var(--border);
+    background:var(--folder-tab-inactive); color:var(--folder-tab-text);
+    border:1px solid var(--folder-tab-border); border-bottom:1px solid var(--border);
     font-weight:700; font-size:var(--font-size-sm); letter-spacing:0.01em; cursor:pointer;
     transform:translateY(3px);
-    box-shadow:inset 0 1px 0 var(--folder-bevel), inset 0 -6px 8px -5px var(--folder-seam);
+    box-shadow:inset 0 1px 0 var(--folder-bevel), inset 0 -6px 10px -4px var(--folder-seam);
     transition:transform .16s ease, background .16s ease, color .16s ease, box-shadow .16s ease;
     z-index:2;
   }
-  .folder-tab:hover:not(.active) { transform:translateY(1px); color:var(--text); background:var(--surface-2); }
+  .folder-tab:hover:not(.active) { transform:translateY(1px); color:var(--text); background:var(--folder-tab-hover); }
   .folder-tab.active {
     background:var(--folder-sheet-bg); color:var(--text);
     border-top:3px solid var(--accent); border-bottom:1px solid var(--folder-sheet-bg);
