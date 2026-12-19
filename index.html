@@ -59,12 +59,12 @@
 <body>
 <header>
   <div>
-    <h1>SoCal Real Estate Hub <span class="badge b-blue">v3 · 5 Counties · SFR + 2–4 Unit Multifamily</span></h1>
-    <div class="sub">LA · Orange · Riverside · San Diego · Ventura | Section 1: Prospecting (5+ yr, 30%+ Eq, 7 Distress Signals) · Section 2: Investor Sourcing (Dual-Track + Portfolio Landlords)</div>
+    <h1>SoCal Real Estate Hub <span class="badge b-blue">v3 · Live Public Records + 5-County CSV Merger</span></h1>
+    <div class="sub">Live public GIS pre-loaded: LA, San Diego &amp; Ventura (SFR + 2–4 Unit) · Orange &amp; Riverside + 7 Distress Signals via CSV drop · Section 1: Prospecting · Section 2: Investor Sourcing</div>
   </div>
   <div style="display:flex;gap:8px;align-items:center;">
-    <span class="badge b-green">Single-File Chrome App</span>
-    <span class="badge b-violet">Drag-and-Drop CSV Ready</span>
+    <span class="badge b-green">100% Public APIs + Local CSV</span>
+    <span class="badge b-violet">Runs in Chrome</span>
   </div>
 </header>
 
@@ -74,7 +74,7 @@
     <button class="tab-btn" id="tabInvestor" onclick="switchTab('investor')">2. Investor Sourcing Focused (Buyers &amp; Portfolio Landlords)</button>
     <span style="flex:1"></span>
     <div class="dropzone" id="dropzone" onclick="document.getElementById('csvInput').click()">
-      + Drop PropStream / InvestorBase / DataSift / InvestorLift CSV Here (Auto-Maps All 7 Distress Columns + OC/SD/Ventura!)
+      + Drop PropStream / InvestorBase / DataSift / InvestorLift CSV (Adds OC &amp; Riverside + All 7 Distress Signals)
       <input type="file" id="csvInput" accept=".csv" multiple style="display:none">
     </div>
   </div>
@@ -82,16 +82,16 @@
   <div class="topbar">
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
       <strong style="color:var(--muted);font-size:11px;text-transform:uppercase;">Counties:</strong>
-      <label class="chip"><input type="checkbox" class="county-cb" value="Los Angeles" checked> LA County</label>
-      <label class="chip"><input type="checkbox" class="county-cb" value="Orange" checked> Orange County</label>
-      <label class="chip"><input type="checkbox" class="county-cb" value="Riverside" checked> Riverside County</label>
-      <label class="chip"><input type="checkbox" class="county-cb" value="San Diego" checked> San Diego County</label>
-      <label class="chip"><input type="checkbox" class="county-cb" value="Ventura" checked> Ventura County</label>
+      <label class="chip" id="clbl_Los Angeles"><input type="checkbox" class="county-cb" value="Los Angeles" checked> LA County <span class="ccnt" data-c="Los Angeles"></span></label>
+      <label class="chip" id="clbl_San Diego"><input type="checkbox" class="county-cb" value="San Diego" checked> San Diego <span class="ccnt" data-c="San Diego"></span></label>
+      <label class="chip" id="clbl_Ventura"><input type="checkbox" class="county-cb" value="Ventura" checked> Ventura <span class="ccnt" data-c="Ventura"></span></label>
+      <label class="chip" id="clbl_Orange"><input type="checkbox" class="county-cb" value="Orange" checked> Orange <span class="ccnt" data-c="Orange"></span></label>
+      <label class="chip" id="clbl_Riverside"><input type="checkbox" class="county-cb" value="Riverside" checked> Riverside <span class="ccnt" data-c="Riverside"></span></label>
       <span style="margin-left:8px;color:var(--muted);font-size:11px;text-transform:uppercase;"><strong>Type:</strong></span>
       <label class="chip"><input type="checkbox" id="fSfr" checked> SFR (1 Unit)</label>
       <label class="chip"><input type="checkbox" id="fMulti" checked> 2–4 Unit Multifamily</label>
     </div>
-    <div id="statusLine" style="font-size:12px;color:var(--muted);">Loaded verified 5-county SoCal snapshot · Ready</div>
+    <div id="statusLine" style="font-size:12px;color:var(--muted);">Loaded live public-record parcels (LA, San Diego, Ventura) · Drop a CSV to add Orange/Riverside &amp; distress flags</div>
   </div>
 
   <div class="kpis" id="kpiStrip"></div>
@@ -99,7 +99,7 @@
   <!-- SECTION 1: PROSPECTING PANEL -->
   <div class="panel" id="prospectPanel">
     <div class="chips">
-      <strong style="color:var(--rose);font-size:11px;text-transform:uppercase;">Distressing Factors (Auto-Mapped from CSV Drops + Live Public Signals):</strong>
+      <strong style="color:var(--rose);font-size:11px;text-transform:uppercase;">Distressing Factors (Populates from CSV Drop — Court/Recorder Records):</strong>
       <label class="chip distress" id="lbl_bankruptcy"><input type="checkbox" class="dist-cb" value="bankruptcy"> Bankruptcy <span class="dcnt" data-k="bankruptcy">(0 · drop CSV)</span></label>
       <label class="chip distress" id="lbl_divorce"><input type="checkbox" class="dist-cb" value="divorce"> Divorce <span class="dcnt" data-k="divorce">(0 · drop CSV)</span></label>
       <label class="chip distress" id="lbl_pre_foreclosure"><input type="checkbox" class="dist-cb" value="pre_foreclosure"> Pre-Foreclosure <span class="dcnt" data-k="pre_foreclosure">(0 · drop CSV)</span></label>
@@ -118,11 +118,11 @@
       <div class="fgroup"><label>Search City / Address / APN</label><input type="text" id="pSearch" placeholder="Pasadena, Corona, Fourplex..."></div>
     </div>
     <div class="actions">
-      <button class="amber" onclick="presetProspectDefault()">Your Default: 5+ Yrs &amp; 30%+ Equity</button>
-      <button class="sec" onclick="presetProspectAll()">Show All 5-County Parcels (No Min Floor)</button>
-      <button class="green" onclick="exportFilteredCsv('prospecting_skip_trace_list.csv')">Export Prospecting / Skip-Trace CSV</button>
+      <button class="amber" onclick="presetProspectDefault()">Default: 5+ Yrs &amp; 30%+ Equity</button>
+      <button class="sec" onclick="presetProspectAll()">Show All Loaded Parcels (No Min Floor)</button>
+      <button class="green" onclick="exportFilteredCsv('prospecting_skip_trace_list.csv')">Export Prospecting CSV</button>
       <span style="flex:1"></span>
-      <span style="font-size:11px;color:var(--muted);">Note: Bankruptcy/Divorce/NOD/Probate are public court/recorder records not on free county GIS — drop your PropStream/InvestorBase CSV above to light up all 7 pills instantly.</span>
+      <span style="font-size:11px;color:var(--muted);">Bankruptcy/Divorce/NOD/Probate are court &amp; recorder records not on free county GIS — drop a PropStream/InvestorBase/DataSift CSV above to populate all 7 filters.</span>
     </div>
   </div>
 
@@ -216,7 +216,9 @@ function switchTab(tab) {
 function rebuildKpis() {
   let pRule=0, multi=0, fix=0, turn=0, abs=0, dist=0, byo=0;
   const dCounts = { bankruptcy:0, divorce:0, pre_foreclosure:0, foreclosure:0, nod:0, probate:0, pre_probate:0 };
+  const cCounts = { 'Los Angeles':0, 'San Diego':0, 'Ventura':0, 'Orange':0, 'Riverside':0 };
   for (const r of DATA) {
+    if (cCounts[r.county] !== undefined) cCounts[r.county]++;
     if ((r.ownership_years >= 5 && r.est_equity_pct >= 30) || Object.values(r.distress||{}).some(Boolean)) pRule++;
     if (r.property_type === '2-4_Unit_Multifamily') multi++;
     if ((r.condition_track||'').startsWith('Fixer')) fix++;
@@ -226,6 +228,13 @@ function rebuildKpis() {
     for (const k of Object.keys(dCounts)) if (r.distress && r.distress[k]) dCounts[k]++;
     if (r.byo_merged) byo++;
   }
+  document.querySelectorAll('.ccnt').forEach(sp => {
+    const c = sp.getAttribute('data-c');
+    const n = cCounts[c] || 0;
+    sp.textContent = n > 0 ? `(${n})` : '(0 · drop CSV)';
+    const lbl = document.getElementById('clbl_' + c);
+    if (lbl) lbl.style.opacity = n > 0 ? '1' : '0.62';
+  });
   document.querySelectorAll('.dcnt').forEach(sp => {
     const k = sp.getAttribute('data-k');
     const n = dCounts[k] || 0;
@@ -235,14 +244,14 @@ function rebuildKpis() {
   });
   document.getElementById('portCount').textContent = PORTFOLIO.length;
   document.getElementById('kpiStrip').innerHTML = `
-    <div class="kpi"><div class="lbl">5-County Parcels</div><div class="val">${DATA.length}</div></div>
+    <div class="kpi"><div class="lbl">Loaded Parcels</div><div class="val">${DATA.length}</div></div>
     <div class="kpi"><div class="lbl">5+ Yr &amp; 30%+ Eq Matches</div><div class="val" style="color:var(--amber)">${pRule}</div></div>
     <div class="kpi"><div class="lbl">2–4 Unit Multifamily</div><div class="val" style="color:var(--violet)">${multi}</div></div>
-    <div class="kpi"><div class="lbl">Distress Flagged</div><div class="val" style="color:var(--rose)">${dist}</div></div>
+    <div class="kpi"><div class="lbl">Distress Flagged (CSV)</div><div class="val" style="color:var(--rose)">${dist}</div></div>
     <div class="kpi"><div class="lbl">Track A: Fixer</div><div class="val" style="color:var(--amber)">${fix}</div></div>
     <div class="kpi"><div class="lbl">Track B: Turnkey</div><div class="val" style="color:var(--green)">${turn}</div></div>
     <div class="kpi"><div class="lbl">Absentee Owners</div><div class="val">${abs}</div></div>
-    <div class="kpi"><div class="lbl">Portfolio Landlords</div><div class="val" style="color:var(--accent)">${PORTFOLIO.length}</div></div>`;
+    <div class="kpi"><div class="lbl">Portfolio Landlords (2+)</div><div class="val" style="color:var(--accent)">${PORTFOLIO.length}</div></div>`;
 }
 
 function getFiltered() {
@@ -335,7 +344,7 @@ function render() {
       <td><div>Rent: <strong>${fmtMoney(r.hud_rent_mo)}/mo</strong> ${r.gross_yield_pct ? '('+r.gross_yield_pct+'%)' : ''}</div><div style="color:var(--violet);font-size:11px">${r.adu_sb9_flag}</div><div>${fireHtml}</div></td>
       <td><a href="${mapUrl}" target="_blank">Maps</a> · <a href="${zilUrl}" target="_blank">Zillow</a></td>
     </tr>`;
-  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">No properties match current filters. (Tip: click "Show All 5-County Parcels" to see Riverside/SD/Ventura rows that do not publish SqFt/Equity on free GIS until you drop a CSV.)</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--muted)">No properties match current filters. (Tip: click "Show All Loaded Parcels" to view San Diego/Ventura rows without free GIS SqFt/Equity, or drop a CSV above to add Orange/Riverside &amp; distress signals.)</td></tr>';
 }
 
 function parseCsvLine(line) {
@@ -412,6 +421,26 @@ async function handleCsvFiles(files) {
       }
     }
   }
+  // Recompute Portfolio Landlords (2+ properties sharing the same mailing address)
+  const mGrp = {};
+  for (const r of DATA) {
+    const mk = normAddr(r.mailing_address || '');
+    if (mk.length >= 8) (mGrp[mk] = mGrp[mk] || []).push(r);
+  }
+  PORTFOLIO = [];
+  for (const grp of Object.values(mGrp)) {
+    if (grp.length >= 2) {
+      for (const r of grp) r.portfolio_count = grp.length;
+      PORTFOLIO.push({
+        mailing_address: grp[0].mailing_address, property_count: grp.length,
+        counties: [...new Set(grp.map(x=>x.county))].join(', '),
+        cities: [...new Set(grp.map(x=>x.city))].join(', '),
+        property_types: [...new Set(grp.map(x=>x.property_type))].join(', '),
+        sample_addresses: grp.slice(0,4).map(x=>x.address).join(' | ')
+      });
+    }
+  }
+  PORTFOLIO.sort((a,b) => b.property_count - a.property_count);
   rebuildKpis(); render();
   document.getElementById('statusLine').textContent = `CSV Merged: ${merged} existing parcels enriched + ${added} new leads imported (all 7 distress columns mapped).`;
 }
@@ -458,10 +487,10 @@ function openBuyerPacket() {
 function openPortfolioModal() {
   const lines = PORTFOLIO.length
     ? PORTFOLIO.map((p,i)=>`${i+1}. Mailing: ${p.mailing_address} | ${p.property_count} Properties (${p.property_types}) in ${p.cities}\n   Sample: ${p.sample_addresses}`).join('\n\n')
-    : 'No multi-property mailing groups in current sample yet.';
+    : 'No multi-property mailing groups in current public-record set yet.\nDrop a PropStream / InvestorBase CSV that includes Mailing Address to automatically group multi-property landlords.';
   document.getElementById('modalContent').innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;"><h2>Active Multi-Property Portfolio Landlords (Investor Sourcing)</h2><button class="sec sm" onclick="closeModal()">Close</button></div>
-    <p style="color:var(--muted);">Detected automatically from public assessor mailing addresses owning 2+ residential / multifamily parcels.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;"><h2>Multi-Property Portfolio Landlords (Investor Sourcing)</h2><button class="sec sm" onclick="closeModal()">Close</button></div>
+    <p style="color:var(--muted);">Groups parcels sharing the same mailing address (2+ properties). Populates automatically when a CSV with Mailing Address is dropped.</p>
     <pre class="brief-txt" id="briefTxt">${lines}</pre>
     <div class="actions"><button onclick="copyBrief()">Copy Landlord List</button></div>`;
   document.getElementById('modalBg').style.display = 'flex';
