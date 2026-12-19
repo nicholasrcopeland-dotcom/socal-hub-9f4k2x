@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>California 10-County Real Estate Hub v5.2 — Overview, Prospecting &amp; Investor Sourcing</title>
+<title>California 10-County Real Estate Hub v5.3 — Overview, Prospecting &amp; Investor Sourcing</title>
 <style>
 /* ==========================================================================
    NickLab Dashboard UI Kit — nicklab_ui_kit.css (v1.0)
@@ -736,11 +736,22 @@ body {
   .county-card .cc-cnt { font-weight:800; color:var(--accent); font-size:var(--font-size-base); }
   .county-card .cc-meta { color:var(--muted); font-size:var(--font-size-xs); }
 
-  /* Attested Matrix Table */
+  /* Attested Scannable Icon Matrix + Capability Filter Pills */
+  .cap-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; }
+  .cap-pills { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cap-pill { background:var(--surface); color:var(--text); border:1px solid var(--border); padding:6px 12px; border-radius:999px; cursor:pointer; font-size:var(--font-size-xs); font-weight:700; min-height:36px; transition:border-color .14s ease, background .14s ease; }
+  .cap-pill:hover { border-color:var(--accent); background:var(--surface-hover); }
+  .cap-pill.active { background:var(--accent); color:var(--accent-contrast); border-color:var(--accent); }
   .matrix-wrap { overflow-x:auto; border:1px solid var(--border); border-radius:10px; background:var(--surface); margin-bottom:16px; }
   table.matrix-table { width:100%; border-collapse:collapse; font-size:var(--font-size-xs); }
-  table.matrix-table th, table.matrix-table td { padding:9px 11px; border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+  table.matrix-table th, table.matrix-table td { padding:9px 10px; border-bottom:1px solid var(--border); text-align:center; vertical-align:middle; white-space:nowrap; }
+  table.matrix-table th:first-child, table.matrix-table td:first-child { text-align:left; }
   table.matrix-table th { background:var(--surface-2); color:var(--muted); text-transform:uppercase; letter-spacing:.04em; font-weight:700; }
+  table.matrix-table tbody tr:hover td { background:var(--surface-hover); }
+  .mx-live { display:inline-block; padding:3px 9px; border-radius:999px; font-weight:700; font-size:11px; background:var(--ok-bg); color:var(--ok); border:1px solid var(--ok); cursor:help; }
+  .mx-csv { display:inline-block; padding:3px 8px; border-radius:999px; font-weight:600; font-size:11px; background:var(--surface-2); color:var(--muted); border:1px solid var(--border); cursor:help; }
+  .mx-county-btn { background:none; border:none; color:var(--text); font-weight:700; font-size:var(--font-size-sm); cursor:pointer; padding:0; text-align:left; }
+  .mx-county-btn:hover { color:var(--accent); text-decoration:underline; }
 
   /* Explorer Workbench & Query Gate */
   .mobile-filter-bar { display:none; margin-bottom:10px; gap:8px; }
@@ -836,7 +847,7 @@ body {
 <body>
 <header class="hub-header">
   <div class="hub-title">
-    <h1>California Real Estate Hub <span class="badge b-blue">v5.2 · 10 Live Counties</span></h1>
+    <h1>California Real Estate Hub <span class="badge b-blue">v5.3 · 10 Live Counties</span></h1>
     <div class="sub">Attested public GIS (2,316 parcels across 10 counties): Fresno, Los Angeles, Monterey, Orange, Riverside, San Bernardino, San Diego, San Joaquin, San Luis Obispo, Ventura · Press <kbd>/</kbd> to search · <kbd>Esc</kbd> to close</div>
   </div>
   <div class="nl-toolbar" aria-label="Dashboard Customize Bar">
@@ -909,31 +920,35 @@ body {
     <div class="county-cards-grid" id="countyCardsGrid"></div>
 
     <div class="section-hdr">
-      <h2>Attested Data Coverage &amp; Subscription Matrix</h2>
-      <span>Factual inventory of primary government API fields attested live vs. fields requiring a CSV drop</span>
+      <h2>Attested Data Coverage Matrix</h2>
+      <span>Hover any badge for exact primary government GIS source &amp; field names · Click a capability to filter &amp; launch</span>
+    </div>
+    <div class="cap-bar">
+      <div class="cap-pills" id="capFilterPills" role="group" aria-label="Capability Filters">
+        <button type="button" class="cap-pill active" data-cap="all" onclick="setMatrixCap('all')">All 10</button>
+        <button type="button" class="cap-pill" data-cap="tenure" onclick="setMatrixCap('tenure')">Live Tenure</button>
+        <button type="button" class="cap-pill" data-cap="owner_mail" onclick="setMatrixCap('owner_mail')">Live Owner/Mail</button>
+        <button type="button" class="cap-pill" data-cap="permits_tax" onclick="setMatrixCap('permits_tax')">Live Permits/Tax</button>
+        <button type="button" class="cap-pill" data-cap="assessed" onclick="setMatrixCap('assessed')">Assessed Value</button>
+        <button type="button" class="cap-pill" data-cap="fire" onclick="setMatrixCap('fire')">Fire Checked</button>
+      </div>
+      <button type="button" class="hub-btn" id="exploreCapBtn" onclick="exploreMatrixCounties()">Explore These Counties &rarr;</button>
     </div>
     <div class="matrix-wrap">
       <table class="matrix-table">
         <thead>
           <tr>
-            <th>County &amp; Region</th>
-            <th>Primary Government GIS Source</th>
-            <th>Attested Live Public Fields</th>
-            <th>Requires CSV Drop / Paid Data</th>
+            <th>County</th>
+            <th>SqFt / Lot</th>
+            <th>Assessed Value</th>
+            <th>Tenure</th>
+            <th>Owner / Mailing</th>
+            <th>Permits / Tax</th>
+            <th>Fire Check</th>
+            <th>Court Distress</th>
           </tr>
         </thead>
-        <tbody>
-          <tr><td><strong>Los Angeles</strong> · SoCal Core</td><td>LA County Assessor MapServer + LADBS Socrata + CAL FIRE</td><td>Situs Address, APN, SqFt, Lot, Beds/Baths, Year Built, Base Year Tenure, Assessed Value, Prop 13 Comps, Homeowner Exemp (Absentee), Live Permits, Lat/Lon</td><td>Owner Name, Mailing Address, Court Distress (Bankruptcy, Divorce, NOD, Foreclosure, Probate)</td></tr>
-          <tr><td><strong>Orange</strong> · SoCal Core</td><td>OC GIS Parcels FeatureServer / MapServer</td><td>Site Address, Assessment No (APN), Year Built, Bedrooms</td><td>SqFt, Assessed Value, Tenure, Owner/Mailing, Court Distress</td></tr>
-          <tr><td><strong>Riverside</strong> · SoCal Core</td><td>Riverside County CREST Assessor MapServer</td><td>Situs Address, APN, Class Code (SFR / Duplex–Fourplex), Acreage, Mailing Address (Real Absentee &amp; Portfolio Grouping)</td><td>SqFt, Year Built, Assessed Value, Tenure, Court Distress</td></tr>
-          <tr><td><strong>San Diego</strong> · SoCal Core</td><td>SanGIS Parcels + City of SD DSD Active Permits CSV</td><td>Situs Address, APN, Acreage, Live DSD Permits (Valuation, ADU/JADU units, Scope, Lat/Lon)</td><td>Assessed Value, Tenure, Owner/Mailing (AB 1785 redacted), Court Distress</td></tr>
-          <tr><td><strong>Ventura</strong> · SoCal Core</td><td>Ventura County Parcels MapServer</td><td>Situs Address, APN10, Zone, Acreage, Land &amp; Imp Value, Last Deed Date (`DOC_DT` Tenure)</td><td>SqFt, Year Built, Owner/Mailing, Court Distress</td></tr>
-          <tr><td><strong>San Bernardino</strong> · SoCal Adjacent</td><td>San Bernardino County Parcels FeatureServer</td><td>ParcelNumber, AssessClass/Desc (SFR &amp; Multi), Land &amp; Imp Value, BaseYear Tenure, HomeOwnerExemption (Absentee), Acreage, <strong>Live `TaxStatus` Flags</strong></td><td>Situs Street Address, SqFt, Mailing Address, Owner Name (redacted per CA Gov Code 7928.205), Court Distress</td></tr>
-          <tr><td><strong>Monterey</strong> · Central Coast</td><td>Monterey County Land Records FeatureServer</td><td>APN, City/Community/Subdivision, Land Use &amp; Zoning, Land &amp; Improved Value, GIS SqFt/Acres, Current Document Date Tenure, <strong>Built-in SRA/LRA Fire Hazard</strong></td><td>Situs Street Address, Building SqFt, Owner/Mailing, Court Distress</td></tr>
-          <tr><td><strong>San Luis Obispo</strong> · Central Coast</td><td>SLO County PLN Web Services MapServer</td><td>APN, <strong>Real Assessee Owner Name</strong>, Owner Mailing Address (Real Absentee &amp; Dual-Key Portfolio Grouping), Parcel Area</td><td>Assessed Value, Building SqFt, Tenure, Court Distress</td></tr>
-          <tr><td><strong>Fresno</strong> · Central Valley</td><td>Fresno County Parcel Select MapServer + CAL FIRE</td><td>APN, Situs Address, <strong>Real Owner Name (`NAME1`)</strong>, Mailing Address, Land &amp; Imp Value, Homeowner Exemp, Recording Date Tenure, Acreage, Lat/Lon</td><td>Building SqFt, Year Built, Court Distress</td></tr>
-          <tr><td><strong>San Joaquin</strong> · Central Valley</td><td>San Joaquin County Parcels FeatureServer</td><td>APN, Situs Address, Mailing Address (Real Absentee &amp; Portfolio Grouping), Living SqFt, Lot SqFt, Year Built, Beds/Baths, Land &amp; Imp Value, SFR/Duplex–Fourplex</td><td>Owner Name, Deed Tenure, Court Distress</td></tr>
-        </tbody>
+        <tbody id="coverageMatrixBody"></tbody>
       </table>
     </div>
   </section>
@@ -1558,6 +1573,172 @@ const COUNTY_META = [
   { name: 'San Joaquin', region: 'Central Valley', highlight: 'Full SqFt + Year Built + Multi' }
 ];
 const ALL_COUNTIES = COUNTY_META.map(c => c.name);
+let ACTIVE_MATRIX_CAP = 'all';
+const COVERAGE_MATRIX = [
+  {
+    county: 'Los Angeles', region: 'SoCal Core',
+    src: 'LA County Assessor MapServer + LADBS Socrata + CAL FIRE',
+    caps: ['tenure', 'permits_tax', 'assessed', 'fire'],
+    sqft: ['live', '✓ SqFt+Lot', 'Attested live: SQFTmain1, Shape.STArea(), Bedrooms1, Bathrooms1, YearBuilt1'],
+    assessed: ['live', '✓ Live', 'Attested live: Roll_LandValue + Roll_ImpValue + Prop 13 ZIP/City comps'],
+    tenure: ['live', '✓ BaseYr', 'Attested live: Roll_LandBaseYear (ownership years)'],
+    owner: ['csv', 'CSV', 'Absentee via Roll_HomeOwnersExemp; Owner Name & Mailing require CSV drop'],
+    permits: ['live', '✓ Permits', 'Attested live: City of LA LADBS Building & Safety Permits API'],
+    fire: ['live', '✓ CAL FIRE', 'Attested live: CAL FIRE VHFHSZ spatial check via CENTER_LAT/CENTER_LON'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress (Bankruptcy, Divorce, NOD, Foreclosure, Probate) via CSV drop']
+  },
+  {
+    county: 'Orange', region: 'SoCal Core',
+    src: 'OC GIS Parcels FeatureServer / MapServer',
+    caps: [],
+    sqft: ['csv', 'CSV', 'Attested live: SITE_ADDRESS, ASSESSMENT_NO, YEAR_BUILT, NBR_BEDROOMS; SqFt/Lot via CSV'],
+    assessed: ['csv', 'CSV', 'Assessed Value not published on public OC GIS layer — drop CSV'],
+    tenure: ['csv', 'CSV', 'Ownership tenure not published on public OC GIS layer — drop CSV'],
+    owner: ['csv', 'CSV', 'Owner Name & Mailing redacted — drop CSV'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on OC parcel layer — drop CSV'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'Riverside', region: 'SoCal Core',
+    src: 'Riverside County CREST Assessor MapServer',
+    caps: ['owner_mail'],
+    sqft: ['live', '✓ Lot', 'Attested live: ACREAGE (Lot SqFt) + CLASS_CODE (SFR / Duplex–Fourplex); Living SqFt via CSV'],
+    assessed: ['csv', 'CSV', 'Assessed Value not published on public CREST GIS layer — drop CSV'],
+    tenure: ['csv', 'CSV', 'Ownership tenure not published on CREST GIS layer — drop CSV'],
+    owner: ['live', '✓ Mail', 'Attested live: MAIL_STREET + MAIL_CITY (real Absentee & Portfolio Landlord grouping)'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on CREST parcel layer — drop CSV'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'San Diego', region: 'SoCal Core',
+    src: 'SanGIS Parcels MapServer + City of SD DSD Active Permits CSV',
+    caps: ['permits_tax', 'fire'],
+    sqft: ['live', '✓ Lot', 'Attested live: ACREAGE + DSD APPROVAL_FLOOR_AREA on active permits'],
+    assessed: ['csv', 'CSV', 'AB 1785 redacted on public SanGIS layer — drop CSV'],
+    tenure: ['csv', 'CSV', 'Ownership tenure not published on SanGIS layer — drop CSV'],
+    owner: ['csv', 'CSV', 'AB 1785 redacted on public SanGIS layer — drop CSV'],
+    permits: ['live', '✓ Permits', 'Attested live: City of San Diego DSD Active Permits CSV (valuation, ADU/JADU, scope)'],
+    fire: ['live', '✓ CAL FIRE', 'Attested live: CAL FIRE VHFHSZ check on geocoded DSD permit leads'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'Ventura', region: 'SoCal Core',
+    src: 'Ventura County Parcels MapServer',
+    caps: ['tenure', 'assessed'],
+    sqft: ['live', '✓ Lot', 'Attested live: ACREAGE + ZONE; Living SqFt via CSV'],
+    assessed: ['live', '✓ Live', 'Attested live: L_V (Land Value) + I_V (Improvement Value)'],
+    tenure: ['live', '✓ Deed', 'Attested live: DOC_DT (last deed date) + DOC_TYPE'],
+    owner: ['csv', 'CSV', 'Owner Name & Mailing not published on public Ventura GIS — drop CSV'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on Ventura parcel layer — drop CSV'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'San Bernardino', region: 'SoCal Adjacent',
+    src: 'San Bernardino County Parcels FeatureServer',
+    caps: ['tenure', 'permits_tax', 'assessed'],
+    sqft: ['live', '✓ Lot', 'Attested live: Acreage + AssessClass/AssessDescription (SFR & Multi); Living SqFt via CSV'],
+    assessed: ['live', '✓ Live', 'Attested live: LandValue + ImprovementValue'],
+    tenure: ['live', '✓ BaseYr', 'Attested live: BaseYear (Prop 13 base year tenure)'],
+    owner: ['csv', 'CSV', 'Absentee via HomeOwnerExemption; OwnerName redacted per CA Gov Code 7928.205'],
+    permits: ['live', '✓ Tax', 'Attested live: TaxStatus non-standard/delinquency flags surfaced live'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Live TaxStatus flagged; Court distress (NOD/Probate/BK) via CSV drop']
+  },
+  {
+    county: 'Monterey', region: 'Central Coast',
+    src: 'Monterey County Land Records FeatureServer',
+    caps: ['tenure', 'assessed', 'fire'],
+    sqft: ['live', '✓ Lot', 'Attested live: GIS_SQFT + GIS_ACRES + Land_Use/Zoning; Living SqFt via CSV'],
+    assessed: ['live', '✓ Live', 'Attested live: Land_Value + Improved_Value'],
+    tenure: ['live', '✓ Deed', 'Attested live: Current_Document_Date (ownership tenure)'],
+    owner: ['csv', 'CSV', 'Owner Name & Mailing not published on Monterey Land Records layer — drop CSV'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on Monterey parcel layer — drop CSV'],
+    fire: ['live', '✓ SRA/LRA', 'Attested live: Built-in SRA_Fire_Haz_Zones & LRA_Fire_Haz_Class'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'San Luis Obispo', region: 'Central Coast',
+    src: 'SLO County PLN Web Services MapServer',
+    caps: ['owner_mail'],
+    sqft: ['live', '✓ Lot', 'Attested live: Shape.STArea(); Living SqFt via CSV'],
+    assessed: ['csv', 'CSV', 'Assessed Value not published on SLO PLN layer — drop CSV'],
+    tenure: ['csv', 'CSV', 'Ownership tenure not published on SLO PLN layer — drop CSV'],
+    owner: ['live', '✓ Owner', 'Attested live: assessee (Owner Name) + address_1..3/city/state/zip (Dual-Key Portfolio Landlords)'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on SLO PLN layer — drop CSV'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'Fresno', region: 'Central Valley',
+    src: 'Fresno County Parcel Select MapServer + CAL FIRE',
+    caps: ['tenure', 'owner_mail', 'assessed', 'fire'],
+    sqft: ['live', '✓ Lot', 'Attested live: LOT_AREA (acres) + USE_PRIMARY; Living SqFt via CSV'],
+    assessed: ['live', '✓ Live', 'Attested live: TOTAL_ASSESSED_VALUE (ASSESS_LAND_VAL + ASSESS_IMP_VAL)'],
+    tenure: ['live', '✓ Deed', 'Attested live: RECORDING_DATE (ownership tenure)'],
+    owner: ['live', '✓ Owner', 'Attested live: NAME1 (Owner Name) + ADDRESS1..4 (Mailing) + HOMEOWNER_EXEMP'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on Fresno parcel layer — drop CSV'],
+    fire: ['live', '✓ CAL FIRE', 'Attested live: CAL FIRE VHFHSZ spatial check via LATITUDE/LONGITUDE'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  },
+  {
+    county: 'San Joaquin', region: 'Central Valley',
+    src: 'San Joaquin County Parcels FeatureServer',
+    caps: ['owner_mail', 'assessed'],
+    sqft: ['live', '✓ SqFt+Lot', 'Attested live: TOTALLIV_AREA, LANDSIZE_SQFT, YEAR_BUILT, BEDROOMS, BATHROOM_WHOLE'],
+    assessed: ['live', '✓ Live', 'Attested live: LAND_VALUE + IMPROVEMENT_VALUE'],
+    tenure: ['csv', 'CSV', 'Deed tenure not published on San Joaquin GIS layer — drop CSV'],
+    owner: ['live', '✓ Mail', 'Attested live: MAILSTREET + MAILCITY + MAILSTATE + MAILZIPPREFIX (Absentee & Portfolio)'],
+    permits: ['csv', 'CSV', 'Permits/TaxStatus not on San Joaquin parcel layer — drop CSV'],
+    fire: ['csv', 'CSV', 'Check CAL FIRE map or drop geocoded CSV'],
+    distress: ['csv', 'CSV', 'Court/Recorder distress via CSV drop']
+  }
+];
+
+function getMatrixRows() {
+  if (ACTIVE_MATRIX_CAP === 'all') return COVERAGE_MATRIX;
+  return COVERAGE_MATRIX.filter(m => m.caps.includes(ACTIVE_MATRIX_CAP));
+}
+
+function renderCoverageMatrix() {
+  const rows = getMatrixRows();
+  const cell = (arr) => `<span class="${arr[0]==='live'?'mx-live':'mx-csv'}" title="${NickLabUIKit.escapeHtml(arr[2])}">${arr[1]}</span>`;
+  document.getElementById('coverageMatrixBody').innerHTML = rows.map(m => `<tr>
+    <td title="${NickLabUIKit.escapeHtml(m.src)}">
+      <button type="button" class="mx-county-btn" onclick="launchCounty('${m.county}')">${m.county}</button>
+      <div style="color:var(--muted);font-size:10px;">${m.region}</div>
+    </td>
+    <td>${cell(m.sqft)}</td>
+    <td>${cell(m.assessed)}</td>
+    <td>${cell(m.tenure)}</td>
+    <td>${cell(m.owner)}</td>
+    <td>${cell(m.permits)}</td>
+    <td>${cell(m.fire)}</td>
+    <td>${cell(m.distress)}</td>
+  </tr>`).join('');
+  document.querySelectorAll('#capFilterPills .cap-pill').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-cap') === ACTIVE_MATRIX_CAP);
+  });
+  const btn = document.getElementById('exploreCapBtn');
+  if (btn) btn.textContent = ACTIVE_MATRIX_CAP === 'all' ? 'Explore All 10 Counties →' : `Explore These ${rows.length} Counties →`;
+}
+
+function setMatrixCap(cap) {
+  ACTIVE_MATRIX_CAP = cap;
+  renderCoverageMatrix();
+}
+
+function exploreMatrixCounties() {
+  const rows = getMatrixRows();
+  const names = new Set(rows.map(m => m.county));
+  resetExplorerFilters();
+  document.querySelectorAll('.county-cb').forEach(cb => cb.checked = names.has(cb.value));
+  if (ACTIVE_MATRIX_CAP === 'all') FORCE_BROWSE_ALL = true;
+  switchTab('prospect');
+  scrollToFilters();
+}
 const DISTRESS_LABELS = {
   tax_status_flag: 'TaxStatus Flag',
   bankruptcy: 'Bankruptcy', divorce: 'Divorce', pre_foreclosure: 'Pre-Foreclosure',
@@ -2238,6 +2419,7 @@ document.querySelectorAll('input[type=checkbox]').forEach(el => {
 });
 
 rebuildKpis();
+renderCoverageMatrix();
 switchTab('overview');
 </script>
 </body>
