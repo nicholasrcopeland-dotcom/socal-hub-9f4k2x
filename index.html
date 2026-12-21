@@ -2376,7 +2376,7 @@ function isNegativeFeedback(qLow) {
 }
 
 function isGeneralDatasetQuestion(qLow) {
-  return /\b(how many|count|total|average|avg|median|compare|comparison|across|breakdown|distribution|which counties|what counties|which cities|top cities|highest|lowest|cheapest|most expensive|summarize|summary|overview|this list|this report|this dataset|these listings|these properties|these rows|all of them|in this set|overall|propstream|data coverage|coverage|all 10|every county|all counties)\b/.test(qLow);
+  return /\b(how many|count|total|average|avg|median|compare|comparison|across|breakdown|distribution|which counties|what counties|which cities|top cities|top\s+\d+|top\s+candidates|best\s+\d*|best\s+candidates|best\s+deals|candidates|rank|ranking|shortlist|potential\s+return|returns|roi|cap\s+rate|cash\s*flow|upside|spread|margin|profit|flip|highest|lowest|cheapest|most expensive|summarize|summary|overview|this list|this report|this dataset|these listings|these properties|these rows|all of them|in this set|overall|propstream|data coverage|coverage|all 10|every county|all counties|recommend|picks?|opportunities|opportunity)\b/.test(qLow);
 }
 
 function hasExplicitSearchPivotVerb(qLow) {
@@ -2448,7 +2448,74 @@ function parseSearchCriteria(qRaw, qLow) {
 }
 
 function isRealEstateRelated(qLow) {
-  return /\b(property|properties|parcel|parcels|listing|listings|home|homes|house|houses|address|street|city|cities|county|counties|zip|apn|sfr|single family|multi|multifamily|duplex|triplex|fourplex|unit|units|value|worth|price|arv|rehab|mao|offer|rent|yield|equity|tenure|ownership|years|owner|mailing|absentee|portfolio|landlord|sqft|square|lot|bed|beds|bedroom|bath|baths|bathroom|year built|permit|permits|fire|vhfhsz|hazard|adu|sb9|sb 9|distress|tax|bankruptcy|divorce|foreclosure|nod|probate|propstream|zoning|use|report|dataset|table|card|this one|this property|this address|this house|these|here|it)\b/.test(qLow);
+  return /\b(property|properties|parcel|parcels|listing|listings|home|homes|house|houses|address|street|city|cities|county|counties|zip|apn|sfr|single family|multi|multifamily|duplex|triplex|fourplex|unit|units|value|worth|price|arv|rehab|mao|offer|rent|yield|equity|tenure|ownership|years|owner|mailing|absentee|portfolio|landlord|sqft|square|lot|bed|beds|bedroom|bath|baths|bathroom|year built|permit|permits|fire|vhfhsz|hazard|adu|sb9|sb 9|distress|tax|bankruptcy|divorce|foreclosure|nod|probate|propstream|zoning|use|report|dataset|table|card|this one|this property|this address|this house|these|here|it|candidate|candidates|top|best|worst|return|returns|roi|cap\s*rate|spread|upside|margin|profit|deal|deals|flip|flips|cash\s*flow|cashflow|rank|ranking|pick|picks|recommend|invest|investment|opportunity|opportunities|potential|discount|undervalued|shortlist|analyze|analysis|cheapest|most expensive|highest|lowest)\b/.test(qLow);
+}
+
+function isRankingQuestion(qLow) {
+  return /\b(top\s*\d*|best\s*\d*|rank|ranking|candidates?|shortlist|picks?|recommend|potential\s+returns?|highest\s+(?:return|yield|equity|spread|upside|rent)|best\s+(?:return|yield|deal|flip|cash\s*flow|roi))\b/.test(qLow);
+}
+
+function rankCandidates(rows, qLow) {
+  const active = Array.isArray(rows) ? rows : FILTERED;
+  if (!active.length) {
+    return { text: 'There are 0 listings in the current list to rank.', rankedRows: [] };
+  }
+  const nMatch = qLow.match(/\b(?:top|best|first|give me)\s+(\d{1,2})\b/);
+  const limit = Math.max(1, Math.min(25, nMatch ? parseInt(nMatch[1], 10) : 10));
+
+  const byYield = /\b(rent|yield|cash\s*flow|cashflow|cap\s*rate|income)\b/.test(qLow) && !/\b(flip|arv|spread|rehab)\b/.test(qLow);
+  const byFlip = /\b(flip|arv|spread|rehab|upside|margin)\b/.test(qLow) && !/\b(rent|yield|cash\s*flow|cashflow)\b/.test(qLow);
+  const byEquity = /\bequity\b/.test(qLow) && !/\b(return|returns|roi|yield|flip|rent|arv)\b/.test(qLow);
+
+  const scored = active.map(r => {
+    const val = Number(r.est_market_value || 0);
+    const arv = Number(r.est_arv || 0);
+    const rehab = Number(r.est_rehab || 0);
+    const rent = Number(r.hud_rent_mo || 0);
+    const yld = Number(r.gross_yield_pct || 0) || (val > 0 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
+    const netSpread = (arv > 0 && val > 0) ? (arv - val - rehab) : 0;
+    const upsidePct = (val > 0 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
+    const eq = Number(r.est_equity_pct || 0);
+    const hasValuation = val > 0 && (yld > 0 || arv > 0 || eq > 0);
+    let score = 0;
+    if (byYield) score = yld * 10 + eq * 0.05;
+    else if (byFlip) score = upsidePct * 10 + (netSpread / 100000);
+    else if (byEquity) score = eq * 10 + yld;
+    else score = (yld * 2.0) + (upsidePct * 1.0) + (eq * 0.04);
+    return { r, val, arv, rehab, rent, yld, netSpread, upsidePct, eq, hasValuation, score };
+  });
+
+  const scorable = scored.filter(x => x.hasValuation);
+  const missingCount = scored.length - scorable.length;
+  if (!scorable.length) {
+    return {
+      text: `None of the ${active.length.toLocaleString()} listings in this list have estimated value, ARV, or rent numbers on record, so I can't rank them by return from the data on hand.`,
+      rankedRows: active.slice(0, limit)
+    };
+  }
+
+  scorable.sort((a, b) => b.score - a.score || b.yld - a.yld || b.eq - a.eq);
+  const top = scorable.slice(0, limit);
+  const metricLabel = byYield
+    ? 'estimated gross rental yield'
+    : (byFlip ? 'estimated ARV spread after rehab' : (byEquity ? 'estimated equity' : 'estimated gross yield and ARV spread'));
+
+  const lines = top.map((x, idx) => {
+    const street = x.r.street || x.r.address;
+    const loc = x.r.city ? `${street}, ${x.r.city}` : street;
+    const spreadPart = x.netSpread > 0 ? ` | Est. spread ${fmtMoney(x.netSpread)} (${x.upsidePct}%)` : '';
+    const rentPart = x.rent > 0 ? ` | Rent ${fmtMoney(x.rent)}/mo (${x.yld}% yield)` : '';
+    const eqPart = x.eq > 0 ? ` | Equity ${x.eq}%` : '';
+    return `${idx + 1}. ${loc} — Est. ${fmtMoney(x.val)}${x.arv > 0 ? ', ARV ' + fmtMoney(x.arv) : ''}${rentPart}${spreadPart}${eqPart}`;
+  });
+
+  const caveat = missingCount > 0
+    ? ` (${missingCount.toLocaleString()} listing(s) in this list are missing valuation/rent numbers and were left out.)`
+    : '';
+  return {
+    text: `Top ${top.length} out of ${active.length.toLocaleString()} listings in the current list ranked by ${metricLabel}:${caveat}\n` + lines.join('\n'),
+    rankedRows: top.map(x => x.r)
+  };
 }
 
 function summarizeActiveDataset(rows) {
@@ -2538,17 +2605,20 @@ function buildDatasetAnswer(rows, qLow) {
   if (sum.row_count === 0) {
     return 'There are 0 listings in the current report. Clear a filter or describe the listings you want to pull.';
   }
+  if (isRankingQuestion(qLow)) {
+    return rankCandidates(active, qLow);
+  }
   if (/cheapest|lowest.*value|least expensive/.test(qLow)) {
-    const priced = active.filter(r => r.est_market_value > 0).sort((a, b) => a.est_market_value - b.est_market_value).slice(0, 3);
-    if (!priced.length) return `None of the ${sum.row_count.toLocaleString()} listings in this report have an estimated value on record.`;
-    return `Lowest estimated values in this report: ${priced.map(r => `${r.street || r.address}, ${r.city} (${fmtMoney(r.est_market_value)})`).join('; ')}.`;
+    const priced = active.filter(r => r.est_market_value > 0).sort((a, b) => a.est_market_value - b.est_market_value).slice(0, 5);
+    if (!priced.length) return { text: `None of the ${sum.row_count.toLocaleString()} listings in this report have an estimated value on record.`, rankedRows: null };
+    return { text: `Lowest estimated values in this report: ${priced.map(r => `${r.street || r.address}, ${r.city} (${fmtMoney(r.est_market_value)})`).join('; ')}.`, rankedRows: priced };
   }
   if (/most expensive|highest.*value|priciest/.test(qLow)) {
-    const priced = active.filter(r => r.est_market_value > 0).sort((a, b) => b.est_market_value - a.est_market_value).slice(0, 3);
-    if (!priced.length) return `None of the ${sum.row_count.toLocaleString()} listings in this report have an estimated value on record.`;
-    return `Highest estimated values in this report: ${priced.map(r => `${r.street || r.address}, ${r.city} (${fmtMoney(r.est_market_value)})`).join('; ')}.`;
+    const priced = active.filter(r => r.est_market_value > 0).sort((a, b) => b.est_market_value - a.est_market_value).slice(0, 5);
+    if (!priced.length) return { text: `None of the ${sum.row_count.toLocaleString()} listings in this report have an estimated value on record.`, rankedRows: null };
+    return { text: `Highest estimated values in this report: ${priced.map(r => `${r.street || r.address}, ${r.city} (${fmtMoney(r.est_market_value)})`).join('; ')}.`, rankedRows: priced };
   }
-  return `The current report shows ${sum.row_count.toLocaleString()} listings (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit). Absentee: ${sum.absentee_pct}% (${sum.absentee_count.toLocaleString()}), median value: ${fmtMoney(sum.median_estimated_value)}, median ownership: ${sum.median_ownership_years ? sum.median_ownership_years + ' yrs' : 'N/A'}, median equity: ${sum.median_equity_pct ? sum.median_equity_pct + '%' : 'N/A'}. Top counties: ${sum.top_counties || '—'}. Top cities: ${sum.top_cities || '—'}.`;
+  return { text: `The current report shows ${sum.row_count.toLocaleString()} listings (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit). Absentee: ${sum.absentee_pct}% (${sum.absentee_count.toLocaleString()}), median value: ${fmtMoney(sum.median_estimated_value)}, median ownership: ${sum.median_ownership_years ? sum.median_ownership_years + ' yrs' : 'N/A'}, median equity: ${sum.median_equity_pct ? sum.median_equity_pct + '%' : 'N/A'}. Top counties: ${sum.top_counties || '—'}. Top cities: ${sum.top_cities || '—'}.`, rankedRows: null };
 }
 
 function evaluateMarketQuestion(questionRaw, stateOverride) {
@@ -2611,17 +2681,25 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
     }
   }
 
-  // Branch 3: General question about the currently pulled dataset (without explicit search pivot)
+  // Branch 3: General question or top-N ranking about the currently pulled dataset
   // Leaves active report AND any open Property Card completely untouched!
-  const asksAboutCurrentReport = /\b(this list|this report|this dataset|these listings|these properties|these rows|in this set|here|this set)\b/.test(qLow);
-  const asksCountOrMetric = /\b(how many|what'?s the|what is the|average|avg|median|count|percentage|percent|share|summarize|summary|cheapest|most expensive|highest|lowest)\b/.test(qLow);
-  if ((isGeneral || asksAboutCurrentReport || asksCountOrMetric) && !explicitPivot && !(parsed.criteria.counties && parsed.criteria.counties.length && !asksAboutCurrentReport)) {
+  const asksAboutCurrentReport = /\b(this list|this report|this dataset|these listings|these properties|these rows|in this set|here|this set|for this list|from this list)\b/.test(qLow);
+  const asksCountOrMetric = /\b(how many|what'?s the|what is the|average|avg|median|count|percentage|percent|share|summarize|summary|cheapest|most expensive|highest|lowest|top\s*\d*|best\s*\d*|candidates?|rank|ranking|potential\s+returns?)\b/.test(qLow);
+  const namedNewPlace = Boolean(
+    (parsed.criteria.counties && parsed.criteria.counties.length) ||
+    parsed.criteria.city || parsed.criteria.zip || parsed.criteria.apn
+  );
+  if ((isGeneral || asksAboutCurrentReport || asksCountOrMetric || isRankingQuestion(qLow)) && (!explicitPivot || asksAboutCurrentReport || isRankingQuestion(qLow)) && !(namedNewPlace && !asksAboutCurrentReport)) {
+    const dsOut = buildDatasetAnswer(activeRows, qLow);
+    const replyText = typeof dsOut === 'string' ? dsOut : dsOut.text;
+    const rankedRows = (dsOut && dsOut.rankedRows) ? dsOut.rankedRows : null;
     return {
       ok: true,
       focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
       shouldUpdateReport: false,
       keepCardOpen: true,
-      reply: buildDatasetAnswer(activeRows, qLow),
+      rankedRows,
+      reply: replyText,
       matchedCount: activeRows.length
     };
   }
@@ -2654,12 +2732,16 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
 
   // Branch 5: Question about the currently displayed dataset (card open or closed)
   if (isGeneral || isCoverageOrComparisonOnly || isRealEstateRelated(qLow)) {
+    const dsOut = buildDatasetAnswer(activeRows, qLow);
+    const replyText = typeof dsOut === 'string' ? dsOut : dsOut.text;
+    const rankedRows = (dsOut && dsOut.rankedRows) ? dsOut.rankedRows : null;
     return {
       ok: true,
       focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
       shouldUpdateReport: false,
       keepCardOpen: true,
-      reply: buildDatasetAnswer(activeRows, qLow),
+      rankedRows,
+      reply: replyText,
       matchedCount: activeRows.length
     };
   }
@@ -2872,40 +2954,107 @@ function openSecureCredentialIntake() {
   if (keyInp) setTimeout(() => keyInp.focus(), 60);
 }
 
-async function probeLocalCompute() {
-  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), LOCAL_COMPUTE_TIMEOUT_MS) : null;
-  try {
-    const resp = await fetch(LOCAL_COMPUTE_HEALTH_URL, { method: 'GET', mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined });
-    if (timer) clearTimeout(timer);
-    if (resp.ok) {
-      const doc = await resp.json();
-      LOCAL_COMPUTE_STATE = { checked: true, reachable: Boolean(doc && doc.ok), model: String(doc.model || '') };
-      updateComputeIndicator();
-      return LOCAL_COMPUTE_STATE;
+async function probeLocalCompute(timeoutMs) {
+  const waitMs = Number(timeoutMs || 4000);
+  const candidates = [
+    { health: LOCAL_COMPUTE_HEALTH_URL, chat: LOCAL_COMPUTE_CHAT_URL },
+    { health: LOCAL_COMPUTE_HEALTH_URL.replace('127.0.0.1', 'localhost'), chat: LOCAL_COMPUTE_CHAT_URL.replace('127.0.0.1', 'localhost') }
+  ];
+  for (const cand of candidates) {
+    const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), waitMs) : null;
+    try {
+      const sep = cand.health.includes('?') ? '&' : '?';
+      const resp = await fetch(cand.health + sep + 't=' + Date.now(), { method: 'GET', mode: 'cors', signal: ctrl ? ctrl.signal : undefined });
+      if (timer) clearTimeout(timer);
+      if (resp.ok) {
+        const doc = await resp.json();
+        LOCAL_COMPUTE_STATE = { checked: true, reachable: Boolean(doc && doc.ok), model: String(doc.model || ''), chatUrl: cand.chat };
+        updateComputeIndicator();
+        return LOCAL_COMPUTE_STATE;
+      }
+    } catch (_err) {
+      if (timer) clearTimeout(timer);
     }
-  } catch (_err) {
-    if (timer) clearTimeout(timer);
   }
-  LOCAL_COMPUTE_STATE = { checked: true, reachable: false, model: '' };
+  LOCAL_COMPUTE_STATE = { checked: true, reachable: false, model: '', chatUrl: LOCAL_COMPUTE_CHAT_URL };
   updateComputeIndicator();
   return LOCAL_COMPUTE_STATE;
 }
 
-async function callLocalComputeChat(question, det, activeRows, focusedProp, history) {
+function getCurrentFilterSnapshot() {
+  if (typeof document === 'undefined' || !document.getElementById('colCounty')) return {};
+  return {
+    street: document.getElementById('colStreet').value || '',
+    city: document.getElementById('colCity').value || '',
+    county: MULTI_COUNTIES_FILTER ? Array.from(MULTI_COUNTIES_FILTER) : (document.getElementById('colCounty').value || 'All'),
+    zip: document.getElementById('colZip').value || '',
+    apn: document.getElementById('colApn').value || '',
+    type: document.getElementById('colType').value || 'All',
+    maxValue: document.getElementById('colMaxValue').value || '',
+    minSqft: document.getElementById('colMinSqft').value || '',
+    minYear: document.getElementById('colMinYear').value || '',
+    minTenure: document.getElementById('colMinTenure').value || '',
+    minEquity: document.getElementById('colMinEquity').value || '',
+    owner: document.getElementById('colOwner').value || '',
+    absenteeOnly: document.getElementById('fAbsentee').checked,
+    portfolioOnly: document.getElementById('fPortfolio').checked,
+    hasPermit: document.getElementById('fHasPermit').checked,
+    aduOnly: document.getElementById('fAduOnly').checked,
+    noFire: document.getElementById('fNoFire').checked
+  };
+}
+
+function applySortMode(sortMode, rows) {
+  if (!sortMode || typeof document === 'undefined' || !document.getElementById('tbody')) return;
+  const scoreFor = (r) => {
+    const val = Number(r.est_market_value || 0);
+    const arv = Number(r.est_arv || 0);
+    const rehab = Number(r.est_rehab || 0);
+    const rent = Number(r.hud_rent_mo || 0);
+    const yld = Number(r.gross_yield_pct || 0) || (val > 0 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
+    const netSpread = (arv > 0 && val > 0) ? (arv - val - rehab) : 0;
+    const upsidePct = (val > 0 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
+    const eq = Number(r.est_equity_pct || 0);
+    if (sortMode === 'yield') return yld * 10 + eq * 0.05;
+    if (sortMode === 'flip_spread') return upsidePct * 10 + (netSpread / 100000);
+    if (sortMode === 'equity') return eq;
+    if (sortMode === 'tenure') return Number(r.ownership_years || 0);
+    if (sortMode === 'value_desc') return val;
+    if (sortMode === 'value_asc') return val > 0 ? -val : -999999999;
+    return (val > 0 && (yld > 0 || arv > 0 || eq > 0)) ? ((yld * 2.0) + upsidePct + (eq * 0.04)) : -1;
+  };
+  if (Array.isArray(rows) && rows.length && sortMode === 'potential_returns') {
+    const topKeys = new Map(rows.map((r, i) => [propKey(r), i]));
+    DATA.sort((a, b) => {
+      const ia = topKeys.has(propKey(a)) ? topKeys.get(propKey(a)) : 999999;
+      const ib = topKeys.has(propKey(b)) ? topKeys.get(propKey(b)) : 999999;
+      return ia !== ib ? ia - ib : (scoreFor(b) - scoreFor(a));
+    });
+  } else {
+    DATA.sort((a, b) => scoreFor(b) - scoreFor(a));
+  }
+  PAGE = 1;
+  render();
+}
+
+async function callLocalComputeChat(question, det, activeRows, focusedProp, history, rankedRows, candidateSearch) {
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const timer = ctrl ? setTimeout(() => ctrl.abort(), 35000) : null;
+  const targetUrl = (LOCAL_COMPUTE_STATE && LOCAL_COMPUTE_STATE.chatUrl) ? LOCAL_COMPUTE_STATE.chatUrl : LOCAL_COMPUTE_CHAT_URL;
   try {
     const payload = {
       question,
-      focus_mode: det.focusMode,
+      current_filters: getCurrentFilterSnapshot(),
       active_report_summary: summarizeActiveDataset(activeRows),
       active_report_rows: activeRows.slice(0, 12).map(humanPropertyObject),
+      ranked_candidates: (Array.isArray(rankedRows) && rankedRows.length) ? rankedRows.slice(0, 15).map(humanPropertyObject) : [],
       focused_property: focusedProp ? humanPropertyObject(focusedProp) : null,
-      recent_history: (history || []).slice(-6).map(t => ({ user: t.question, assistant: t.reply })),
-      deterministic_draft: det.reply
+      candidate_new_search: candidateSearch || null,
+      recent_history: (history || []).slice(-8).map(t => ({ user: t.question, assistant: t.reply })),
+      deterministic_draft: det ? det.reply : ''
     };
-    const resp = await fetch(LOCAL_COMPUTE_CHAT_URL, {
+    const resp = await fetch(targetUrl, {
       method: 'POST',
       mode: 'cors',
       headers: { 'Content-Type': 'application/json' },
@@ -2916,7 +3065,7 @@ async function callLocalComputeChat(question, det, activeRows, focusedProp, hist
     if (!resp.ok) return null;
     const doc = await resp.json();
     if (!doc || !doc.ok || !doc.reply) return null;
-    return String(doc.reply).trim();
+    return doc;
   } catch (_err) {
     if (timer) clearTimeout(timer);
     return null;
@@ -3091,42 +3240,88 @@ async function submitAgentQuestion(questionText, opts) {
 
   try {
     const det = evaluateMarketQuestion(q);
+    const qLow = q.toLowerCase();
 
-    // IMMEDIATELY synchronize the synthesized report into the window below when a search pivot runs!
-    let rowsForContext = FILTERED;
-    if (det.shouldUpdateReport && det.explorerFilter) {
-      if (typeof document !== 'undefined' && document.getElementById('colCounty')) {
-        applyFilters(det.explorerFilter);
-        rowsForContext = FILTERED;
-        if (FOCUSED_PROPERTY && !FILTERED.some(r => propKey(r) === propKey(FOCUSED_PROPERTY))) {
-          closePropertyCard();
+    // Always pre-compute top 15 ranked candidates on the current table + any candidate search preview so Helium has exact math!
+    const preRanked = rankCandidates(FILTERED, qLow).rankedRows || [];
+    const parsedCand = parseSearchCriteria(q, qLow);
+    let candidateSearchPreview = null;
+    if (parsedCand.hasFilterCriteria) {
+      const candRes = filterParcels(parsedCand.criteria, DATA);
+      candidateSearchPreview = {
+        proposed_filter: candRes.explorerFilter,
+        matched_count: candRes.totalMatched,
+        summary: summarizeActiveDataset(candRes.matchedRows),
+        sample_rows: candRes.matchedRows.slice(0, 8).map(humanPropertyObject)
+      };
+    }
+
+    // Try Nick's local Gemini Helium compute (:8788) FIRST without robotic browser-side blocking!
+    let usedHelium = false;
+    let replyText = det.reply;
+    let finalFocusMode = det.focusMode;
+    let didUpdateReport = false;
+
+    if (COMPUTE_CFG.mode === 'local_auto') {
+      if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
+      if (LOCAL_COMPUTE_STATE.reachable) {
+        const hDoc = await callLocalComputeChat(q, det, FILTERED, FOCUSED_PROPERTY, AGENT_THREAD, preRanked, candidateSearchPreview);
+        if (hDoc && hDoc.reply) {
+          usedHelium = true;
+          replyText = String(hDoc.reply).trim();
+          finalFocusMode = String(hDoc.action || det.focusMode);
+          if (hDoc.action === 'pull_listings' && hDoc.pull_filter) {
+            if (typeof document !== 'undefined' && document.getElementById('colCounty')) {
+              applyFilters(hDoc.pull_filter);
+              didUpdateReport = true;
+              if (!hDoc.keep_card_open || (FOCUSED_PROPERTY && !FILTERED.some(r => propKey(r) === propKey(FOCUSED_PROPERTY)))) {
+                closePropertyCard();
+              }
+            } else {
+              const res = filterParcels(hDoc.pull_filter, DATA);
+              FILTERED = res.matchedRows;
+              didUpdateReport = true;
+            }
+          } else if (hDoc.sort_by) {
+            applySortMode(hDoc.sort_by, preRanked);
+          }
         }
-      } else if (Array.isArray(det.matchedRows)) {
-        FILTERED = det.matchedRows;
-        rowsForContext = FILTERED;
       }
     }
 
-    let replyText = det.reply;
-
-    // For negative feedback or off-topic, always return exact verbatim prompt with zero network calls
-    if (det.focusMode !== 'negative_feedback' && det.focusMode !== 'off_topic') {
-      const egress = getEgressState();
-      if (COMPUTE_CFG.mode === 'local_auto') {
-        if (!LOCAL_COMPUTE_STATE.checked) await probeLocalCompute();
-        if (LOCAL_COMPUTE_STATE.reachable) {
-          const localTxt = await callLocalComputeChat(q, det, rowsForContext, FOCUSED_PROPERTY, AGENT_THREAD);
-          if (localTxt) replyText = localTxt;
+    // Offline / BYOK fallback path when local Helium (:8788) is not reachable
+    if (!usedHelium) {
+      let rowsForContext = FILTERED;
+      if (det.shouldUpdateReport && det.explorerFilter) {
+        if (typeof document !== 'undefined' && document.getElementById('colCounty')) {
+          applyFilters(det.explorerFilter);
+          didUpdateReport = true;
+          rowsForContext = FILTERED;
+          if (FOCUSED_PROPERTY && !FILTERED.some(r => propKey(r) === propKey(FOCUSED_PROPERTY))) {
+            closePropertyCard();
+          }
+        } else if (Array.isArray(det.matchedRows)) {
+          FILTERED = det.matchedRows;
+          didUpdateReport = true;
+          rowsForContext = FILTERED;
         }
-      } else if (COMPUTE_CFG.mode === 'byok' && egress.outboundAllowed) {
-        const prov = COMPUTE_CFG.provider;
-        const mod = COMPUTE_CFG.model;
-        const key = (COMPUTE_CFG.keys[prov] || '').trim();
-        if (key) {
-          try {
-            const byokTxt = await callByokProvider(prov, mod, key, q, det, rowsForContext, FOCUSED_PROPERTY, AGENT_THREAD);
-            if (byokTxt) replyText = byokTxt;
-          } catch (_err) {}
+      } else if (Array.isArray(det.rankedRows) && det.rankedRows.length) {
+        applySortMode('potential_returns', det.rankedRows);
+        rowsForContext = FILTERED;
+      }
+
+      if (det.focusMode !== 'negative_feedback' && det.focusMode !== 'off_topic') {
+        const egress = getEgressState();
+        if (COMPUTE_CFG.mode === 'byok' && egress.outboundAllowed) {
+          const prov = COMPUTE_CFG.provider;
+          const mod = COMPUTE_CFG.model;
+          const key = (COMPUTE_CFG.keys[prov] || '').trim();
+          if (key) {
+            try {
+              const byokTxt = await callByokProvider(prov, mod, key, q, det, rowsForContext, FOCUSED_PROPERTY, AGENT_THREAD);
+              if (byokTxt) replyText = byokTxt;
+            } catch (_err) {}
+          }
         }
       }
     }
@@ -3134,13 +3329,13 @@ async function submitAgentQuestion(questionText, opts) {
     const finalTurn = {
       question: q,
       reply: replyText,
-      focusMode: det.focusMode,
-      matchedCount: rowsForContext.length
+      focusMode: finalFocusMode,
+      matchedCount: FILTERED.length
     };
     AGENT_THREAD.push(finalTurn);
     saveAgentThread();
     renderAgentThread();
-    return { ok: true, blocked: false, state: airlockCls.state, focusMode: det.focusMode, shouldUpdateReport: det.shouldUpdateReport, turn: finalTurn };
+    return { ok: true, blocked: false, state: airlockCls.state, focusMode: finalFocusMode, shouldUpdateReport: didUpdateReport, turn: finalTurn };
   } finally {
     AGENT_BUSY = false;
     if (btn) { btn.disabled = false; btn.textContent = 'Send'; }
