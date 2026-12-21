@@ -1237,6 +1237,86 @@ body {
     margin-top: 8px;
   }
 
+  /* 5-Slot Automatic Recent Search + Dialogue Node Strip */
+  .auto-slots-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: var(--font-size-xs);
+  }
+  .auto-slots-lbl {
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 10px;
+    margin-right: 2px;
+    white-space: nowrap;
+  }
+  .slot-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 8px 3px 9px;
+    color: var(--text);
+    max-width: 240px;
+  }
+  .slot-node.active {
+    border-color: var(--accent);
+    background: var(--row-selected);
+  }
+  .slot-node.empty {
+    opacity: 0.45;
+    border-style: dashed;
+    padding: 3px 9px;
+    color: var(--muted);
+  }
+  .slot-node-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 175px;
+    text-align: left;
+  }
+  .slot-node-btn:hover { color: var(--accent); }
+  .slot-pin-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+  }
+  .slot-pin-btn:hover { color: var(--accent); }
+  .active-tpl-badge {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .active-tpl-badge.visible { display: inline-flex; }
+
   button.btn {
     background: var(--accent);
     color: var(--accent-contrast);
@@ -1617,9 +1697,9 @@ body {
             <label class="chip"><input type="checkbox" class="dist-cb" value="pre_probate"> Pre-Probate <span class="cnt dcnt" data-k="pre_probate"></span></label>
           </div>
         </details>
-        <button type="button" class="btn sm" id="saveSearchBtn" onclick="openSaveSearchBar()">Save</button>
+        <button type="button" class="btn sm" id="saveSearchBtn" onclick="openSaveSearchBar()">Save Template</button>
         <details class="saved-pop" id="savedSearchPop">
-          <summary id="savedSearchSummary">Saved (0)</summary>
+          <summary id="savedSearchSummary">Templates (0)</summary>
           <div class="saved-menu" id="savedSearchMenu"></div>
         </details>
         <button type="button" class="btn sec sm" onclick="resetFilters()">Clear</button>
@@ -1642,10 +1722,12 @@ body {
     </div>
 
     <div class="save-inline-bar" id="saveSearchBar">
-      <input type="text" id="saveSearchNameInput" placeholder="Search name..." onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSaveSearch();}else if(event.key==='Escape'){closeSaveSearchBar();}">
-      <button type="button" class="btn sm" onclick="confirmSaveSearch()">Save Search</button>
+      <input type="text" id="saveSearchNameInput" placeholder="Permanent template name..." onkeydown="if(event.key==='Enter'){event.preventDefault();confirmSaveSearch();}else if(event.key==='Escape'){closeSaveSearchBar();}">
+      <button type="button" class="btn sm" onclick="confirmSaveSearch()">Save Permanent Template</button>
       <button type="button" class="btn sec sm" onclick="closeSaveSearchBar()">Cancel</button>
     </div>
+
+    <div class="auto-slots-bar" id="autoSlotsBar" aria-label="Auto-Saved Recent Searches"></div>
 
     <div class="filter-drawer" id="filterDrawer" aria-label="Property and Owner Filters">
       <div class="fd-group">
@@ -2289,6 +2371,22 @@ const LOCAL_COMPUTE_TIMEOUT_MS = 1200;
 const AGENT_THREAD_KEY = 'socal_hub_agent_thread_v8';
 const AI_COMPUTE_KEY = 'socal_hub_ai_compute_v8';
 const SAVED_SEARCHES_KEY = 'socal_hub_saved_searches_v8';
+const AUTO_SLOTS_KEY = 'socal_hub_auto_slots_v8';
+const AUTO_SLOTS_MAX = 5;
+let _AUTO_SLOT_SEQ = 0;
+let ACTIVE_CONTEXT = { kind: 'live', id: '' };
+let WORKSPACE_ENTITY_KEY = '';
+
+function getWorkspaceScopeSuffix() {
+  try {
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+      const m = window.location.search.match(/[?&]ws=([A-Za-z0-9_-]{1,32})/);
+      if (m) return '_' + m[1].toLowerCase();
+    }
+  } catch (_e) {}
+  return '';
+}
+function scopedKey(base) { return base + getWorkspaceScopeSuffix(); }
 
 const LIMITED_FUNCTIONS_REPLY = "sorry, my functions are limited, but I would like to help: which set of listings would you like me to pull? type as many identifiers as you can think of in the chat, and i'll pull those listings";
 
@@ -4070,6 +4168,10 @@ function resetAgentThread() {
     LAST_TURN_TELE.threadReset = true;
   }
   AGENT_THREAD = [];
+  if (ACTIVE_CONTEXT.kind === 'template') {
+    ACTIVE_CONTEXT = { kind: 'live', id: '' };
+    renderAutoSlotsBar();
+  }
   saveAgentThread();
   renderAgentThread();
 }
@@ -4292,6 +4394,7 @@ async function submitAgentQuestion(questionText, opts) {
     };
     AGENT_THREAD.push(finalTurn);
     saveAgentThread();
+    syncActiveSearchAndDialogue();
     renderAgentThread();
     return { ok: true, blocked: false, state: airlockCls.state, focusMode: finalFocusMode, shouldUpdateReport: didUpdateReport, turn: finalTurn };
   } finally {
@@ -4323,9 +4426,29 @@ function toggleFilterDrawer() {
   if (d) d.classList.toggle('open');
 }
 
+function getAutoSlots() {
+  try {
+    const raw = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(scopedKey(AUTO_SLOTS_KEY)) : null;
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.slice(0, AUTO_SLOTS_MAX) : [];
+  } catch (_e) { return []; }
+}
+
+function persistAutoSlots(list) {
+  const trimmed = (list || []).slice(0, AUTO_SLOTS_MAX);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(scopedKey(AUTO_SLOTS_KEY), JSON.stringify(trimmed));
+    }
+  } catch (_e) {}
+  pushWorkspaceStateToServer();
+  return trimmed;
+}
+
 function getSavedSearches() {
   try {
-    const raw = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(SAVED_SEARCHES_KEY) : null;
+    const raw = (typeof window !== 'undefined' && window.localStorage) ? window.localStorage.getItem(scopedKey(SAVED_SEARCHES_KEY)) : null;
     if (!raw) return [];
     const arr = JSON.parse(raw);
     return Array.isArray(arr) ? arr : [];
@@ -4333,11 +4456,144 @@ function getSavedSearches() {
 }
 
 function persistSavedSearches(list) {
+  const trimmed = (list || []).slice(0, 40);
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(SAVED_SEARCHES_KEY, JSON.stringify((list || []).slice(0, 40)));
+      window.localStorage.setItem(scopedKey(SAVED_SEARCHES_KEY), JSON.stringify(trimmed));
     }
   } catch (_e) {}
+  pushWorkspaceStateToServer();
+}
+
+function canonicalFilterSig(snap) {
+  const n = normalizeFilterSpec(snap || {});
+  const ordered = {};
+  for (const k of Object.keys(n).sort()) ordered[k] = n[k];
+  return JSON.stringify(ordered);
+}
+
+function pushWorkspaceStateToServer() {
+  if (COMPUTE_CFG.mode !== 'local_auto' || !LOCAL_COMPUTE_STATE.reachable || typeof fetch !== 'function') return;
+  try {
+    const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+    const ws = getWorkspaceScopeSuffix().replace(/^_/, '');
+    fetch(base + '/api/workspace/state' + (ws ? ('?ws=' + encodeURIComponent(ws)) : ''), {
+      method: 'POST', mode: 'cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ws, autoSlots: getAutoSlots(), permanentTemplates: getSavedSearches() })
+    }).then(r => r.ok ? r.json() : null).then(doc => {
+      if (doc && doc.entity_key) WORKSPACE_ENTITY_KEY = doc.entity_key;
+    }).catch(() => {});
+  } catch (_e) {}
+}
+
+async function pullWorkspaceStateFromServer() {
+  if (COMPUTE_CFG.mode !== 'local_auto' || !LOCAL_COMPUTE_STATE.reachable || typeof fetch !== 'function') return;
+  try {
+    const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+    const ws = getWorkspaceScopeSuffix().replace(/^_/, '');
+    const resp = await fetch(base + '/api/workspace/state' + (ws ? ('?ws=' + encodeURIComponent(ws)) : ''), { method: 'GET', mode: 'cors' });
+    if (!resp.ok) return;
+    const doc = await resp.json();
+    if (!doc || !doc.ok) return;
+    if (doc.entity_key) WORKSPACE_ENTITY_KEY = doc.entity_key;
+    if (Array.isArray(doc.autoSlots) && doc.autoSlots.length && !getAutoSlots().length) {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(scopedKey(AUTO_SLOTS_KEY), JSON.stringify(doc.autoSlots.slice(0, AUTO_SLOTS_MAX)));
+      }
+    }
+    if (Array.isArray(doc.permanentTemplates) && doc.permanentTemplates.length && !getSavedSearches().length) {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(scopedKey(SAVED_SEARCHES_KEY), JSON.stringify(doc.permanentTemplates.slice(0, 40)));
+      }
+    }
+    renderAutoSlotsBar();
+    renderSavedSearches();
+  } catch (_e) {}
+}
+
+function autoSaveRecentSearch(explicitSnap, explicitThread) {
+  const snap = normalizeFilterSpec(explicitSnap || getCurrentFilterSnapshot());
+  const thread = Array.isArray(explicitThread) ? explicitThread.slice(-30) : AGENT_THREAD.slice(-30);
+  const hasAnyFilter = Object.keys(snap).length > 0;
+  if (!hasAnyFilter && !thread.length) return null;
+
+  const sig = canonicalFilterSig(snap);
+  const label = suggestSearchName(snap);
+  const focusedKey = FOCUSED_PROPERTY ? propKey(FOCUSED_PROPERTY) : '';
+  const slots = getAutoSlots();
+  const existingIdx = slots.findIndex(s => canonicalFilterSig(s.filters) === sig);
+  const nowIso = new Date().toISOString();
+  let entry;
+  if (existingIdx >= 0) {
+    entry = Object.assign({}, slots[existingIdx], {
+      label,
+      filters: snap,
+      thread,
+      focusedKey,
+      updatedAt: nowIso
+    });
+    slots.splice(existingIdx, 1);
+  } else {
+    entry = {
+      id: 'slot_' + Date.now() + '_' + (++_AUTO_SLOT_SEQ),
+      label,
+      filters: snap,
+      thread,
+      focusedKey,
+      updatedAt: nowIso
+    };
+  }
+  slots.unshift(entry);
+  persistAutoSlots(slots.slice(0, AUTO_SLOTS_MAX));
+  ACTIVE_CONTEXT = { kind: 'auto', id: entry.id };
+  renderAutoSlotsBar();
+  return entry;
+}
+
+function syncActiveSearchAndDialogue() {
+  const snap = getCurrentFilterSnapshot();
+  const thread = AGENT_THREAD.slice(-30);
+  const focusedKey = FOCUSED_PROPERTY ? propKey(FOCUSED_PROPERTY) : '';
+  if (ACTIVE_CONTEXT.kind === 'template' && ACTIVE_CONTEXT.id) {
+    const tpls = getSavedSearches();
+    const idx = tpls.findIndex(x => x.id === ACTIVE_CONTEXT.id);
+    if (idx >= 0) {
+      tpls[idx].thread = thread;
+      tpls[idx].focusedKey = focusedKey;
+      tpls[idx].updatedAt = new Date().toISOString();
+      persistSavedSearches(tpls);
+      renderSavedSearches();
+      renderAutoSlotsBar();
+      return tpls[idx];
+    }
+  }
+  return autoSaveRecentSearch(snap, thread);
+}
+
+function loadAutoSlot(id) {
+  const slot = getAutoSlots().find(s => s.id === id);
+  if (!slot) return false;
+  ACTIVE_CONTEXT = { kind: 'auto', id: slot.id };
+  AGENT_THREAD = Array.isArray(slot.thread) ? slot.thread.slice(-30) : [];
+  saveAgentThread();
+  renderAgentThread();
+  applyFilters(slot.filters || {});
+  if (slot.focusedKey) {
+    const idx = FILTERED.findIndex(r => propKey(r) === slot.focusedKey);
+    if (idx >= 0) { FOCUSED_PROPERTY = FILTERED[idx]; if (typeof document !== 'undefined') renderPropertyCard(); }
+  }
+  renderAutoSlotsBar();
+  return true;
+}
+
+function pinAutoSlotToTemplate(id) {
+  const slot = getAutoSlots().find(s => s.id === id);
+  if (!slot) return null;
+  const saved = saveCurrentSearch(slot.label, slot.filters, slot.thread);
+  ACTIVE_CONTEXT = { kind: 'template', id: saved.id };
+  renderAutoSlotsBar();
+  return saved;
 }
 
 function suggestSearchName(snap) {
@@ -4345,46 +4601,106 @@ function suggestSearchName(snap) {
   const parts = [];
   if (s.counties && s.counties.length) parts.push(s.counties.length <= 2 ? s.counties.join('/') : `${s.counties.length} Counties`);
   if (s.city) parts.push(s.city);
-  if (s.ownerType) parts.push(s.ownerType);
+  if (s.ownerType === 'LLC_CORP') parts.push('LLC/Corp');
+  else if (s.ownerType) parts.push(s.ownerType);
   if (s.propertyType === 'SFR') parts.push('SFR');
   else if (s.propertyType === '2-4_Unit_Multifamily') parts.push('2–4 Unit');
   if (s.minBeds) parts.push(`${s.minBeds}+ bd`);
   if (s.maxYear) parts.push(`≤${s.maxYear}`);
   if (s.minSqft) parts.push(`${s.minSqft}+ sf`);
   if (s.minLot) parts.push(`${s.minLot}+ lot`);
+  if (s.minTenure) parts.push(`${s.minTenure}+ yrs`);
   if (s.minOwned) parts.push(`${s.minOwned}+ owned`);
   if (s.absenteeOnly) parts.push('Absentee');
   if (s.hasPermit) parts.push('Permits');
+  if (s.hasLien) parts.push('Liens');
   if (s.aduOnly) parts.push('ADU');
   return parts.length ? parts.slice(0, 5).join(' · ') : 'All Listings';
 }
 
-function saveCurrentSearch(name, explicitSnap) {
+function saveCurrentSearch(name, explicitSnap, explicitThread) {
   markTurnEngaged('save_search');
   const snap = normalizeFilterSpec(explicitSnap || getCurrentFilterSnapshot());
+  const thread = Array.isArray(explicitThread) ? explicitThread.slice(-30) : AGENT_THREAD.slice(-30);
   const label = String(name || '').trim() || suggestSearchName(snap);
+  const existing = getSavedSearches().find(x => x.name.toLowerCase() === label.toLowerCase());
   const list = getSavedSearches().filter(x => x.name.toLowerCase() !== label.toLowerCase());
-  const entry = { id: 'ss_' + Date.now(), name: label, filters: snap, savedAt: new Date().toISOString() };
+  const nowIso = new Date().toISOString();
+  const entry = {
+    id: existing ? existing.id : ('tpl_' + Date.now()),
+    name: label,
+    permanent: true,
+    filters: snap,
+    thread,
+    focusedKey: FOCUSED_PROPERTY ? propKey(FOCUSED_PROPERTY) : '',
+    savedAt: existing ? existing.savedAt : nowIso,
+    updatedAt: nowIso
+  };
   list.unshift(entry);
   persistSavedSearches(list);
+  ACTIVE_CONTEXT = { kind: 'template', id: entry.id };
   renderSavedSearches();
+  renderAutoSlotsBar();
   return entry;
 }
 
 function deleteSavedSearch(id) {
   const list = getSavedSearches().filter(x => x.id !== id);
+  if (ACTIVE_CONTEXT.kind === 'template' && ACTIVE_CONTEXT.id === id) {
+    ACTIVE_CONTEXT = { kind: 'live', id: '' };
+  }
   persistSavedSearches(list);
   renderSavedSearches();
+  renderAutoSlotsBar();
   return list;
 }
 
 function loadSavedSearch(id) {
   const item = getSavedSearches().find(x => x.id === id);
   if (!item) return false;
-  applyFilters(item.filters);
-  const pop = document.getElementById('savedSearchPop');
+  ACTIVE_CONTEXT = { kind: 'template', id: item.id };
+  AGENT_THREAD = Array.isArray(item.thread) ? item.thread.slice(-30) : [];
+  saveAgentThread();
+  renderAgentThread();
+  applyFilters(item.filters || {});
+  if (item.focusedKey) {
+    const idx = FILTERED.findIndex(r => propKey(r) === item.focusedKey);
+    if (idx >= 0) { FOCUSED_PROPERTY = FILTERED[idx]; if (typeof document !== 'undefined') renderPropertyCard(); }
+  }
+  const pop = (typeof document !== 'undefined') ? document.getElementById('savedSearchPop') : null;
   if (pop) pop.open = false;
+  renderAutoSlotsBar();
   return true;
+}
+
+function renderAutoSlotsBar() {
+  if (typeof document === 'undefined') return;
+  const bar = document.getElementById('autoSlotsBar');
+  if (!bar) return;
+  const slots = getAutoSlots();
+  const esc = NickLabUIKit.escapeHtml;
+  const activeTpl = (ACTIVE_CONTEXT.kind === 'template')
+    ? getSavedSearches().find(t => t.id === ACTIVE_CONTEXT.id)
+    : null;
+  const tplBadge = activeTpl
+    ? `<span class="active-tpl-badge visible" title="Active permanent template — conversation persists across uses">Template: ${esc(activeTpl.name)} (${(activeTpl.thread || []).length} turns)</span>`
+    : '';
+  const nodes = [];
+  for (let i = 0; i < AUTO_SLOTS_MAX; i++) {
+    const s = slots[i];
+    if (s) {
+      const cnt = filterParcels(s.filters, DATA).totalMatched;
+      const turns = (s.thread || []).length;
+      const isAct = ACTIVE_CONTEXT.kind === 'auto' && ACTIVE_CONTEXT.id === s.id;
+      nodes.push(`<span class="slot-node ${isAct ? 'active' : ''}">
+        <button type="button" class="slot-node-btn" onclick="loadAutoSlot('${esc(s.id)}')" title="${esc(s.label)} (${cnt} rows, ${turns} turns)">${i + 1}. ${esc(s.label)} <span class="cnt">(${cnt}${turns ? ' · ' + turns + 't' : ''})</span></button>
+        <button type="button" class="slot-pin-btn" onclick="pinAutoSlotToTemplate('${esc(s.id)}')" title="Save as permanent template">&#9734;</button>
+      </span>`);
+    } else {
+      nodes.push(`<span class="slot-node empty">${i + 1}. —</span>`);
+    }
+  }
+  bar.innerHTML = `<span class="auto-slots-lbl">Recent (5)</span>${nodes.join('')}${tplBadge}`;
 }
 
 function openSaveSearchBar() {
@@ -4413,17 +4729,18 @@ function renderSavedSearches() {
   const list = getSavedSearches();
   const sum = document.getElementById('savedSearchSummary');
   const menu = document.getElementById('savedSearchMenu');
-  if (sum) sum.textContent = `Saved (${list.length})`;
+  if (sum) sum.textContent = `Templates (${list.length})`;
   if (!menu) return;
   if (!list.length) {
-    menu.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 4px;">No saved searches yet.</div>';
+    menu.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:6px 4px;">No permanent templates yet. Click Save Template or star any recent slot.</div>';
     return;
   }
   const esc = NickLabUIKit.escapeHtml;
   menu.innerHTML = list.map(item => {
     const cnt = filterParcels(item.filters, DATA).totalMatched;
+    const turns = (item.thread || []).length;
     return `<div class="saved-item">
-      <button type="button" class="saved-item-btn" onclick="loadSavedSearch('${esc(item.id)}')" title="${esc(item.name)}">${esc(item.name)} <span class="cnt">(${cnt.toLocaleString()})</span></button>
+      <button type="button" class="saved-item-btn" onclick="loadSavedSearch('${esc(item.id)}')" title="${esc(item.name)}">${esc(item.name)} <span class="cnt">(${cnt.toLocaleString()}${turns ? ' · ' + turns + 't' : ''})</span></button>
       <button type="button" class="btn sec sm" style="min-height:24px;padding:2px 6px;" onclick="deleteSavedSearch('${esc(item.id)}')" aria-label="Delete">&times;</button>
     </div>`;
   }).join('');
@@ -4980,6 +5297,12 @@ if (typeof globalThis !== 'undefined') {
     saveCurrentSearch,
     getSavedSearches,
     deleteSavedSearch,
+    loadSavedSearch,
+    autoSaveRecentSearch,
+    getAutoSlots,
+    loadAutoSlot,
+    pinAutoSlotToTemplate,
+    syncActiveSearchAndDialogue,
     applyFilters,
     setFocusedProperty: (p) => { FOCUSED_PROPERTY = p || null; },
     getFocusedProperty: () => FOCUSED_PROPERTY,
@@ -5056,18 +5379,19 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
 
   document.querySelectorAll('#reportSection input, #reportSection select').forEach(el => {
     if (el.type === 'file' || el.id === 'pageSizeSelect' || el.id === 'colCounty' || el.id === 'saveSearchNameInput') return;
-    if (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'date') el.addEventListener('change', () => { PAGE = 1; render(); });
+    if (el.type === 'checkbox' || el.tagName === 'SELECT' || el.type === 'date') el.addEventListener('change', () => { PAGE = 1; render(); syncActiveSearchAndDialogue(); });
     else el.addEventListener('input', () => { PAGE = 1; render(); });
   });
 
   AGENT_THREAD = loadAgentThread();
   updateDistressCounts();
+  renderAutoSlotsBar();
   renderSavedSearches();
   syncDocumentBanner();
   renderAgentThread();
   render();
   updateComputeIndicator();
-  probeLocalCompute();
+  probeLocalCompute().then(() => pullWorkspaceStateFromServer());
 }
 </script>
 </body>
