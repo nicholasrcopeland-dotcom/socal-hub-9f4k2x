@@ -1702,6 +1702,7 @@ body {
           <summary id="savedSearchSummary">Templates (0)</summary>
           <div class="saved-menu" id="savedSearchMenu"></div>
         </details>
+        <button type="button" class="btn sec sm" id="refreshSyncBtn" onclick="runPushButtonSync()" title="Sync local drops &amp; $0/mo buy-box delta updates">&#x21bb; Sync</button>
         <button type="button" class="btn sec sm" onclick="resetFilters()">Clear</button>
         <button type="button" class="btn sec sm" onclick="document.getElementById('csvInput').click()">+ CSV</button>
         <input type="file" id="csvInput" accept=".csv" multiple style="display:none">
@@ -1927,6 +1928,24 @@ body {
             <input type="password" id="byokApiKeyInput" autocomplete="off" spellcheck="false" style="flex:1;">
             <button type="button" class="btn sec sm" id="byokToggleKeyBtn" onclick="toggleByokKeyVisibility()">Show</button>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="set-section">
+      <div class="set-title">Free Delta Sync APIs (Local Compute Only · $0/mo Cap)</div>
+      <div class="byok-grid">
+        <div class="fgroup">
+          <label for="syncRentcastKey">RentCast Free Key (cap 45/50 req)</label>
+          <input type="password" id="syncRentcastKey" autocomplete="off" spellcheck="false" placeholder="Optional free key...">
+        </div>
+        <div class="fgroup">
+          <label for="syncRealieKey">Realie Free Key (cap 22/25 tokens)</label>
+          <input type="password" id="syncRealieKey" autocomplete="off" spellcheck="false" placeholder="Optional free key...">
+        </div>
+        <div class="fgroup byok-full" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span id="syncQuotaSummary" style="font-size:12px;color:var(--muted);">Connect local compute to view free quota.</span>
+          <button type="button" class="btn sec sm" onclick="saveLocalSyncKeys()">Save Sync Keys</button>
         </div>
       </div>
     </div>
@@ -4966,6 +4985,7 @@ function renderPropertyCard() {
         <div class="kv-k">Year Built</div><div class="kv-v">${r.year_built || '—'}${r.effective_year && r.effective_year !== r.year_built ? ' (Eff. ' + r.effective_year + ')' : ''}</div>
         <div class="kv-k">Condition</div><div class="kv-v">${esc(r.condition_label || '—')}</div>
         <div class="kv-k">Market Status</div><div class="kv-v">${esc(r.mls_status || '—')}</div>
+        <div class="kv-k">Last Refreshed</div><div class="kv-v">${esc(r.last_refreshed_utc ? r.last_refreshed_utc.slice(0,16).replace('T',' ') + ' UTC' : 'Initial build')}</div>
         <div class="kv-k">Zoning / Use</div><div class="kv-v">${esc(r.use_desc_clean || r.use_desc || '—')}</div>
       </div>
     </div>
@@ -5011,6 +5031,7 @@ function renderPropertyCard() {
     </div>
 
     <div class="card-actions">
+      <button type="button" class="btn sm" id="cardRefreshBtn" onclick="refreshFocusedPropertyLive()">&#x21bb; Refresh Live</button>
       <a class="btn sec sm" href="${mapUrl}" target="_blank" rel="noopener">Maps</a>
       <a class="btn sec sm" href="${zilUrl}" target="_blank" rel="noopener">Zillow</a>
       <button type="button" class="btn sec sm" onclick="copyFocusedCard()">Copy</button>
@@ -5073,7 +5094,129 @@ function buildColPicker() {
     return `<label class="chip"><input type="checkbox" ${checked} onchange="NickLabUIKit.toggleColumn('${c.key}', this.checked)"> ${c.label}</label>`;
   }).join('');
 }
+function applyOverlayPatchesToData(patchesMap) {
+  if (!patchesMap || typeof patchesMap !== 'object') return 0;
+  let count = 0;
+  for (const r of DATA) {
+    const ak = normApn(r.apn || r.apn_norm);
+    const adk = normAddr(r.street || r.address);
+    const p = (ak && patchesMap['apn:' + ak]) || (adk && patchesMap['addr:' + adk]);
+    if (p && typeof p === 'object') {
+      for (const [k, v] of Object.entries(p)) {
+        if (!k.startsWith('_') && v !== null && v !== '' && v !== 0) r[k] = v;
+      }
+      count++;
+    }
+  }
+  return count;
+}
+
+async function pullSyncOverlayFromServer() {
+  if (COMPUTE_CFG.mode !== 'local_auto' || !LOCAL_COMPUTE_STATE.reachable || typeof fetch !== 'function') return;
+  try {
+    const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+    const resp = await fetch(base + '/api/sync/status', { method: 'GET', mode: 'cors' });
+    if (!resp.ok) return;
+    const doc = await resp.json();
+    if (!doc || !doc.ok) return;
+    const qEl = document.getElementById('syncQuotaSummary');
+    if (qEl) {
+      qEl.textContent = `RentCast: ${doc.rentcast_remaining}/${doc.rentcast_cap} free (${doc.rentcast_configured ? 'key set' : 'unset'}) · Realie: ${doc.realie_remaining}/${doc.realie_cap} free (${doc.realie_configured ? 'key set' : 'unset'})`;
+    }
+    if (doc.overlay_patches_map) {
+      const n = applyOverlayPatchesToData(doc.overlay_patches_map);
+      if (n > 0) { render(); if (FOCUSED_PROPERTY) renderPropertyCard(); }
+    }
+  } catch (_e) {}
+}
+
+async function runPushButtonSync() {
+  const btn = document.getElementById('refreshSyncBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+  try {
+    if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
+    if (!LOCAL_COMPUTE_STATE.reachable) {
+      if (btn) btn.textContent = 'Sync (Offline)';
+      setTimeout(() => { if (btn) { btn.textContent = '↻ Sync'; btn.disabled = false; } }, 2000);
+      return;
+    }
+    const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+    const resp = await fetch(base + '/api/sync/run', {
+      method: 'POST', mode: 'cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mode: 'quick' })
+    });
+    const doc = await resp.json();
+    if (doc && doc.ok) {
+      if (doc.overlay_patches_map) applyOverlayPatchesToData(doc.overlay_patches_map);
+      render();
+      if (FOCUSED_PROPERTY) renderPropertyCard();
+      pullSyncOverlayFromServer();
+      if (btn) btn.textContent = `Synced (${doc.rows_patched || 0} patched)`;
+    } else if (btn) {
+      btn.textContent = 'Sync Failed';
+    }
+  } catch (_e) {
+    if (btn) btn.textContent = 'Sync Error';
+  } finally {
+    setTimeout(() => { if (btn) { btn.textContent = '↻ Sync'; btn.disabled = false; } }, 2400);
+  }
+}
+
+async function refreshFocusedPropertyLive() {
+  if (!FOCUSED_PROPERTY) return;
+  const btn = document.getElementById('cardRefreshBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Refreshing...'; }
+  try {
+    if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
+    if (!LOCAL_COMPUTE_STATE.reachable) {
+      if (btn) btn.textContent = 'Offline';
+      setTimeout(() => { if (btn) { btn.textContent = '↻ Refresh Live'; btn.disabled = false; } }, 1800);
+      return;
+    }
+    const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+    const resp = await fetch(base + '/api/sync/parcel', {
+      method: 'POST', mode: 'cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parcel: FOCUSED_PROPERTY })
+    });
+    const doc = await resp.json();
+    if (doc && doc.ok && doc.patch) {
+      for (const [k, v] of Object.entries(doc.patch)) {
+        if (!k.startsWith('_') && v !== null && v !== '' && v !== 0) FOCUSED_PROPERTY[k] = v;
+      }
+      renderPropertyCard();
+      render();
+      pullSyncOverlayFromServer();
+    }
+  } catch (_e) {
+  } finally {
+    const b2 = document.getElementById('cardRefreshBtn');
+    if (b2) { b2.disabled = false; b2.textContent = '↻ Refresh Live'; }
+  }
+}
+
+async function saveLocalSyncKeys() {
+  if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
+  if (!LOCAL_COMPUTE_STATE.reachable) return;
+  const rc = (document.getElementById('syncRentcastKey') || {}).value || '';
+  const rl = (document.getElementById('syncRealieKey') || {}).value || '';
+  const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
+  const payload = {};
+  if (rc.trim()) payload.rentcast = rc.trim();
+  if (rl.trim()) payload.realie = rl.trim();
+  await fetch(base + '/api/sync/keys', {
+    method: 'POST', mode: 'cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  if (document.getElementById('syncRentcastKey')) document.getElementById('syncRentcastKey').value = '';
+  if (document.getElementById('syncRealieKey')) document.getElementById('syncRealieKey').value = '';
+  pullSyncOverlayFromServer();
+}
+
 function openSettings() {
+  pullSyncOverlayFromServer();
   const modal = document.getElementById('settingsModal');
   if (!modal) return;
   syncThemeButtons();
@@ -5391,7 +5534,7 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
   renderAgentThread();
   render();
   updateComputeIndicator();
-  probeLocalCompute().then(() => pullWorkspaceStateFromServer());
+  probeLocalCompute().then(() => { pullWorkspaceStateFromServer(); pullSyncOverlayFromServer(); });
 }
 </script>
 </body>
