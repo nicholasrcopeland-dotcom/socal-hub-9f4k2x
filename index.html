@@ -1933,21 +1933,8 @@ body {
     </div>
 
     <div class="set-section">
-      <div class="set-title">Free Delta Sync APIs (Local Compute Only · $0/mo Cap)</div>
-      <div class="byok-grid">
-        <div class="fgroup">
-          <label for="syncRentcastKey">RentCast Free Key (cap 45/50 req)</label>
-          <input type="password" id="syncRentcastKey" autocomplete="off" spellcheck="false" placeholder="Optional free key...">
-        </div>
-        <div class="fgroup">
-          <label for="syncRealieKey">Realie Free Key (cap 22/25 tokens)</label>
-          <input type="password" id="syncRealieKey" autocomplete="off" spellcheck="false" placeholder="Optional free key...">
-        </div>
-        <div class="fgroup byok-full" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span id="syncQuotaSummary" style="font-size:12px;color:var(--muted);">Connect local compute to view free quota.</span>
-          <button type="button" class="btn sec sm" onclick="saveLocalSyncKeys()">Save Sync Keys</button>
-        </div>
-      </div>
+      <div class="set-title">Free Delta Sync Quota (Local DPAPI Vault · $0/mo Cap)</div>
+      <div id="syncQuotaSummary" style="font-size:12px;color:var(--muted);">Connect local compute to view free quota.</div>
     </div>
 
     <div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px;">
@@ -5194,25 +5181,6 @@ async function refreshFocusedPropertyLive() {
     const b2 = document.getElementById('cardRefreshBtn');
     if (b2) { b2.disabled = false; b2.textContent = '↻ Refresh Live'; }
   }
-}
-
-async function saveLocalSyncKeys() {
-  if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
-  if (!LOCAL_COMPUTE_STATE.reachable) return;
-  const rc = (document.getElementById('syncRentcastKey') || {}).value || '';
-  const rl = (document.getElementById('syncRealieKey') || {}).value || '';
-  const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
-  const payload = {};
-  if (rc.trim()) payload.rentcast = rc.trim();
-  if (rl.trim()) payload.realie = rl.trim();
-  await fetch(base + '/api/sync/keys', {
-    method: 'POST', mode: 'cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  if (document.getElementById('syncRentcastKey')) document.getElementById('syncRentcastKey').value = '';
-  if (document.getElementById('syncRealieKey')) document.getElementById('syncRealieKey').value = '';
-  pullSyncOverlayFromServer();
 }
 
 function openSettings() {
