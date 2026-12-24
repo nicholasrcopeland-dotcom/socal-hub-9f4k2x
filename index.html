@@ -2044,8 +2044,21 @@ body {
     }
   }
 
-  function csvCell(val) {
+  function sanitizeCsvValue(val) {
+    if (typeof val === "number") {
+      return Number.isFinite(val) ? String(val) : "";
+    }
     var s = safeStr(val, "");
+    if (!s) return "";
+    // Neutralize spreadsheet formula-injection triggers (=, +, @, Tab, CR, or non-numeric leading -)
+    if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === "-" && !/^-\d+(?:\.\d+)?%?$/.test(s) && s !== "—")) {
+      return "'" + s;
+    }
+    return s;
+  }
+
+  function csvCell(val) {
+    var s = sanitizeCsvValue(val);
     if (/[",\r\n]/.test(s)) {
       return '"' + s.replace(/"/g, '""') + '"';
     }
@@ -2053,22 +2066,31 @@ body {
   }
 
   function exportCSV(filename, columns, rows) {
+    var safeRows = Array.isArray(rows) ? rows : [];
     var header = columns.map(function (c) { return csvCell(c.label || c.key); }).join(",");
     var lines = [header];
-    for (var i = 0; i < rows.length; i++) {
-      var row = rows[i] || {};
+    for (var i = 0; i < safeRows.length; i++) {
+      var row = safeRows[i] || {};
       var line = columns.map(function (c) { return csvCell(row[c.key]); }).join(",");
       lines.push(line);
     }
-    var blob = new Blob([lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+    var blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
     a.download = filename || "nicklab_export.csv";
-    document.body.appendChild(a);
+    if (document.body && typeof document.body.appendChild === "function") {
+      document.body.appendChild(a);
+    }
     a.click();
-    document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    if (typeof a.remove === "function") {
+      a.remove();
+    } else if (document.body && typeof document.body.removeChild === "function") {
+      document.body.removeChild(a);
+    }
+    setTimeout(function () {
+      if (typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
+    }, 1000);
   }
 
   var NickLabUIKit = {
@@ -2083,15 +2105,29 @@ body {
     },
     _prefs: Object.assign({}, DEFAULT_PREFS),
     _faults: [],
+    _functionalContract: null,
     _initialized: false,
 
     safeStr: safeStr,
     safeNum: safeNum,
     escapeHtml: escapeHtml,
+    sanitizeCsvValue: sanitizeCsvValue,
+    csvCell: csvCell,
     debounce: debounce,
     getBreakpoint: getBreakpoint,
     copyText: copyText,
     exportCSV: exportCSV,
+
+    registerFunctionalContract: function (spec) {
+      if (!spec || typeof spec !== "object") return null;
+      this._functionalContract = Object.assign({ schema: "nicklab-functional-contract/1" }, spec);
+      global.NickLabFunctionalContract = this._functionalContract;
+      return this._functionalContract;
+    },
+
+    getFunctionalContract: function () {
+      return this._functionalContract || global.NickLabFunctionalContract || null;
+    },
 
     init: function (cfg) {
       this._config = Object.assign({}, this._config, cfg || {});
@@ -3813,8 +3849,11 @@ function buildDatasetAnswer(rows, qLow) {
   if (/(propstream|batchleads|datasift|investorbase)/.test(qLow) && /(drop|replace|cancel|completely|today|eliminate|need|enough)/.test(qLow)) {
     return `No. Across ${scope.totalParcels.toLocaleString()} listings, court distress is at ${scope.courtDistressTotal} records unless a CSV is imported. Tax status flags are available in 1 of 10 counties (San Bernardino: ${scope.sbTaxStatusFlags}), owner/mailing in 4 of 10 (${scope.liveOwnerMailCounties.join(', ')}), tenure in 5 of 10 (${scope.liveTenureCounties.join(', ')}), and assessed value in 6 of 10 (${scope.liveAssessedCounties.join(', ')}).`;
   }
-  if (/(all\s*10|every\s*county|all\s*counties)/.test(qLow) && /(tax|foreclos|nod|probate|bankrupt|distress|delinquen)/.test(qLow)) {
-    return `No. Only 1 of 10 counties (San Bernardino, ${scope.sbTaxStatusFlags} listings) has public tax status flags. Court distress is at ${scope.courtDistressTotal} across the other 9 counties unless a CSV is imported.`;
+  if (/(all\s*10|every\s*county|all\s*counties)/.test(qLow) && /(tax|foreclos|nod|probate|bankrupt|distress|delinquen|rehab|inspection)/.test(qLow)) {
+    return `No. Only 1 of 10 counties (San Bernardino, ${scope.sbTaxStatusFlags} listings) publishes tax status flags on the public roll, court distress sits at ${scope.courtDistressTotal} records unless a CSV is imported, and public county GIS never includes interior rehab inspection reports (rehab and ARV figures are modeled estimates, unseen interior).`;
+  }
+  if (/(inspection report|interior condition|exact rehab|exact payoff|mortgage balance|hoa fee|hoa dues|swimming pool)/.test(qLow)) {
+    return `Not on public county record — county assessor rolls omit interior inspection reports, live loan payoff balances, HOA dues, and pool Amenities. Rehab (~5%–12%) and ARV figures in this report are modeled from parcel age, distress/condition flags, and ZIP/city comp price-per-sqft (unseen interior) across the ${active.length.toLocaleString()} active listings.`;
   }
   if (/(which\s+counties|what\s+counties|data\s+coverage|coverage)/.test(qLow) && /(owner|mail|tenure|coverage)/.test(qLow)) {
     return `Both owner/mailing and tenure: ${cov.intersections.liveOwnerMailAndTenure.join(', ')}. Owner/mailing (4 counties): ${scope.liveOwnerMailCounties.join(', ')}. Tenure (5 counties): ${scope.liveTenureCounties.join(', ')}.`;
@@ -4072,6 +4111,52 @@ function updateSyncControlsAvailability() {
   }
 }
 
+let _LOCAL_COMPUTE_SSE = null;
+
+function connectLocalComputeEventStream() {
+  if (isRemotePublicHost() || typeof EventSource !== 'function') return;
+  if (_LOCAL_COMPUTE_SSE) {
+    try { _LOCAL_COMPUTE_SSE.close(); } catch (_e) {}
+    _LOCAL_COMPUTE_SSE = null;
+  }
+  try {
+    const eventsUrl = LOCAL_COMPUTE_HEALTH_URL.replace('/api/health', '/api/events');
+    const es = new EventSource(eventsUrl);
+    _LOCAL_COMPUTE_SSE = es;
+    es.addEventListener('health', (ev) => {
+      try {
+        const doc = JSON.parse(ev.data || '{}');
+        if (doc && doc.ok) {
+          const wasOffline = !LOCAL_COMPUTE_STATE.reachable;
+          LOCAL_COMPUTE_STATE.checked = true;
+          LOCAL_COMPUTE_STATE.reachable = true;
+          LOCAL_COMPUTE_STATE.model = String(doc.model || '');
+          updateComputeIndicator();
+          if (wasOffline) {
+            pullWorkspaceStateFromServer();
+            pullSyncOverlayFromServer();
+          }
+        }
+      } catch (_e) {}
+    });
+    es.onerror = () => {
+      if (LOCAL_COMPUTE_STATE.reachable) {
+        markLocalComputeOffline();
+      }
+    };
+  } catch (_e) {}
+}
+
+function enforcePeerCadenceAndHumility(rawReply) {
+  const s = String(rawReply || '').trim();
+  if (!s || s === LIMITED_FUNCTIONS_REPLY) return s;
+  return s
+    .replace(/^(?:great question[!.,\s]*|certainly[!.,\s]*|sure thing[!.,\s]*|of course[!.,\s]*|i'?d be happy to(?:\s+help)?[!.,\s]*|happy to help[!.,\s]*|as an ai[^,.\n]*[,.\s]*)+/i, '')
+    .replace(/\b2-4_Unit_Multifamily\b/g, '2–4 unit')
+    .replace(/\bCALFIRE_VHFHSZ_Alert\b/g, 'Very High Fire Hazard')
+    .replace(/\bCheck_CALFIRE_Map\b/g, 'unverified fire zone')
+    .trim();
+}
 function markLocalComputeOffline() {
   LOCAL_COMPUTE_STATE.reachable = false;
   LOCAL_COMPUTE_STATE.model = '';
@@ -4837,6 +4922,7 @@ async function submitAgentQuestion(questionText, opts) {
       }
     }
 
+    replyText = enforcePeerCadenceAndHumility(replyText);
     const finalTurn = {
       question: q,
       reply: replyText,
@@ -5874,7 +5960,16 @@ function exportFilteredCsv(filename) {
     if (c === 'distress') return humanDistressList(r).join('; ');
     return r[c] ?? '';
   };
-  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const sanitizeCsvCellVal = (v) => {
+    if (typeof v === 'number') return Number.isFinite(v) ? String(v) : '';
+    const s = String(v ?? '');
+    if (!s || s === 'NaN' || s === 'undefined') return '';
+    if (/^[=+@\t\r]/.test(s) || (s.charAt(0) === '-' && !/^-\d+(?:\.\d+)?%?$/.test(s) && s !== '—')) {
+      return "'" + s;
+    }
+    return s;
+  };
+  const esc = v => '"' + sanitizeCsvCellVal(v).replace(/"/g, '""') + '"';
   const csv = '\uFEFF' + [cols.join(','), ...rows.map(r => cols.map(c => esc(cellVal(r, c))).join(','))].join('\n');
   const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
@@ -5951,6 +6046,23 @@ if (typeof globalThis !== 'undefined') {
     airlockStep2ConfirmAndSend,
     airlockCancelAndWipe
   };
+  globalThis.NickLabFunctionalContract = {
+    schema: 'nicklab-functional-contract/1',
+    dashboardId: 'socal_proptech_swarm_v8',
+    getDatasetRows: () => DATA,
+    getFilteredRows: () => FILTERED,
+    applyFilter: (spec) => applyFilters(spec),
+    resetFilters: () => resetFilters(),
+    diagnoseFunnel: (spec) => diagnoseFilterFunnel(spec, DATA),
+    exportCsv: (fn) => exportFilteredCsv(fn),
+    submitChat: (q) => submitAgentQuestion(q),
+    getCoverageBoundaries: () => getScopeAndCaveats(),
+    engine: globalThis.MarketAgentEngine,
+    securityAirlock: globalThis.MarketAgentSecurity
+  };
+  if (typeof NickLabUIKit !== 'undefined' && NickLabUIKit && typeof NickLabUIKit.registerFunctionalContract === 'function') {
+    NickLabUIKit.registerFunctionalContract(globalThis.NickLabFunctionalContract);
+  }
 }
 
 /* Browser Boot */
@@ -6018,7 +6130,11 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
   render();
   updateComputeIndicator();
   bootstrapParcelDataset();
-  probeLocalCompute().then(() => { pullWorkspaceStateFromServer(); pullSyncOverlayFromServer(); });
+  probeLocalCompute().then(() => {
+    pullWorkspaceStateFromServer();
+    pullSyncOverlayFromServer();
+    connectLocalComputeEventStream();
+  });
   window.addEventListener('focus', () => {
     if (!isRemotePublicHost() && COMPUTE_CFG.mode === 'local_auto' && !LOCAL_COMPUTE_STATE.reachable) {
       probeLocalCompute(1200).then((st) => {
