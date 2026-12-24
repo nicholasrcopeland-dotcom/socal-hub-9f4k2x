@@ -4566,8 +4566,8 @@ function fireLocalTelemetry(eventObj) {
       mode: 'cors',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(eventObj)
-    }).catch(() => {});
-  } catch (_e) {}
+    }).then(r => { if (!r.ok) markLocalComputeOffline(); }).catch(() => { markLocalComputeOffline(); });
+  } catch (_e) { markLocalComputeOffline(); }
 }
 
 function markTurnEngaged(evType) {
@@ -4932,10 +4932,10 @@ function pushWorkspaceStateToServer() {
       method: 'POST', mode: 'cors',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ws, autoSlots: getAutoSlots(), permanentTemplates: getSavedSearches() })
-    }).then(r => r.ok ? r.json() : null).then(doc => {
+    }).then(r => { if (!r.ok) { markLocalComputeOffline(); return null; } return r.json(); }).then(doc => {
       if (doc && doc.entity_key) WORKSPACE_ENTITY_KEY = doc.entity_key;
-    }).catch(() => {});
-  } catch (_e) {}
+    }).catch(() => { markLocalComputeOffline(); });
+  } catch (_e) { markLocalComputeOffline(); }
 }
 
 async function pullWorkspaceStateFromServer() {
@@ -4944,7 +4944,7 @@ async function pullWorkspaceStateFromServer() {
     const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
     const ws = getWorkspaceScopeSuffix().replace(/^_/, '');
     const resp = await fetch(base + '/api/workspace/state' + (ws ? ('?ws=' + encodeURIComponent(ws)) : ''), { method: 'GET', mode: 'cors' });
-    if (!resp.ok) return;
+    if (!resp.ok) { markLocalComputeOffline(); return; }
     const doc = await resp.json();
     if (!doc || !doc.ok) return;
     if (doc.entity_key) WORKSPACE_ENTITY_KEY = doc.entity_key;
@@ -4960,7 +4960,7 @@ async function pullWorkspaceStateFromServer() {
     }
     renderAutoSlotsBar();
     renderSavedSearches();
-  } catch (_e) {}
+  } catch (_e) { markLocalComputeOffline(); }
 }
 
 function autoSaveRecentSearch(explicitSnap, explicitThread) {
