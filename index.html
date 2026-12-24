@@ -3541,6 +3541,142 @@ function rankCandidates(rows, qLow) {
   };
 }
 
+function computeSliceContrastProfile(rows) {
+  const list = Array.isArray(rows) ? rows : FILTERED;
+  const n = list.length;
+  if (!n) return { count: 0 };
+  let sfrN = 0, multiN = 0, absN = 0, entityN = 0, llcN = 0, indivLongN = 0;
+  let ulaN = 0, rsoN = 0, vhfhszN = 0, adu10kN = 0, permitN = 0, lienDistN = 0, yld6N = 0;
+  const yields = [];
+  for (const r of list) {
+    const isMulti = r.property_type === '2-4_Unit_Multifamily';
+    if (isMulti) multiN++; else sfrN++;
+    if (r.absentee_owner) absN++;
+    const ot = rowOwnerType(r);
+    if (ot === 'LLC' || ot === 'Corporate') { entityN++; if (ot === 'LLC') llcN++; }
+    const ty = Number(r.ownership_years || 0);
+    const eq = Number(r.est_equity_pct || 0);
+    if (ot !== 'LLC' && ot !== 'Corporate' && ty >= 12 && (eq >= 50 || eq === 0)) indivLongN++;
+    const mv = Number(r.est_market_value || 0);
+    const cityLow = String(r.city || '').toLowerCase();
+    if (mv >= 5150000 && cityLow === 'los angeles') ulaN++;
+    const yb = Number(r.year_built || 0);
+    if (isMulti && yb > 0 && yb <= 1978 && ['los angeles','santa monica','west hollywood','beverly hills','culver city','pasadena','inglewood'].includes(cityLow)) rsoN++;
+    if (r.fire_hazard_zone === 'CALFIRE_VHFHSZ_Alert') vhfhszN++;
+    const lot = Number(r.lot_sqft || 0);
+    const aduFl = String(r.adu_sb9_flag || '');
+    if (lot >= 10000 || aduFl.includes('ADU') || aduFl.includes('SB9')) adu10kN++;
+    if (Number(r.permit_count || 0) > 0) permitN++;
+    if (r.has_lien || Object.values(r.distress || {}).some(Boolean)) lienDistN++;
+    const yld = Number(r.gross_yield_pct || 0);
+    if (yld > 0 && yld <= 28) { yields.push(yld); if (yld >= 6.0) yld6N++; }
+  }
+  return {
+    count: n, sfrCount: sfrN, multiCount: multiN,
+    multiPct: pct1(multiN, n), absenteePct: pct1(absN, n),
+    entityCount: entityN, entityPct: pct1(entityN, n), llcCount: llcN,
+    indivLongHoldCount: indivLongN,
+    medianYieldPct: calcMedian(yields), yield6PlusCount: yld6N,
+    laMeasureUlaCount: ulaN, rsoPre1979MultiCount: rsoN,
+    vhfhszFireCount: vhfhszN, adu10kLotCount: adu10kN,
+    activePermitCount: permitN, lienOrDistressCount: lienDistN
+  };
+}
+
+function describeStandoutDealAngleJs(r) {
+  const mv = Number(r.est_market_value || 0);
+  const mao = Number(r.mao_70 || 0);
+  const arv = Number(r.est_arv || 0);
+  const rehab = Number(r.est_rehab || 0);
+  const rent = Number(r.hud_rent_mo || 0);
+  const yld = Number(r.gross_yield_pct || 0);
+  const ty = Number(r.ownership_years || 0);
+  const eq = Number(r.est_equity_pct || 0);
+  const lot = Number(r.lot_sqft || 0);
+  const ot = rowOwnerType(r);
+  const cityLow = String(r.city || '').toLowerCase();
+  const yb = Number(r.year_built || 0);
+  const isMulti = r.property_type === '2-4_Unit_Multifamily';
+  const notes = [];
+  if (r.latest_permit_scope) notes.push(`active permit (${String(r.latest_permit_scope).slice(0, 48).trim()})`);
+  if (r.lien_details) notes.push(`flagged ${r.lien_details}`);
+  else if (r.distress && r.distress.tax_status_flag) notes.push('delinquent tax flag on roll');
+  else if (r.distress && r.distress.pre_foreclosure) notes.push('pre-foreclosure flag');
+  if (ty >= 15 && ot !== 'LLC' && ot !== 'Corporate') {
+    notes.push(`long ${ty}-yr non-corporate hold` + (eq >= 55 ? ` (${Math.round(eq)}% equity, low Prop 13 basis)` : ''));
+  } else if ((ot === 'LLC' || ot === 'Corporate') && ty > 0 && ty <= 2) {
+    notes.push(`recent ${ty}-yr ${ot} acquisition (likely active investor inventory)`);
+  } else if (ot === 'LLC' || ot === 'Corporate') {
+    notes.push(`${ot}-held` + (ty > 0 ? ` (${ty} yrs)` : ''));
+  }
+  if (yld > 0 && yld <= 28) {
+    if (yld >= 6.5) notes.push(`clears ${yld.toFixed(1)}% gross yield on ${fmtMoney(rent)}/mo HUD rent`);
+    else if (yld < 4.2 && mv >= 1200000) notes.push(`compressed ${yld.toFixed(1)}% yield (${fmtMoney(rent)}/mo), so it's a basis/equity or infill play rather than turnkey cash flow`);
+  }
+  if (lot >= 10890 && !isMulti) notes.push(`${fmtNum(lot)} sqft lot gives ADU/SB 9 split optionality`);
+  if (mv >= 5150000 && cityLow === 'los angeles') notes.push('sits in City of LA Measure ULA transfer-tax territory');
+  else if (isMulti && yb > 0 && yb <= 1978 && ['los angeles','santa monica','pasadena'].includes(cityLow)) notes.push(`${yb} vintage (local RSO rent-cap check)`);
+  if (!notes.length && mv > 0 && mao > 0) {
+    const gap = Math.max(0, Math.round(((mv - mao) / mv) * 100));
+    notes.push(`needs ~${gap}% discount off ${fmtMoney(mv)} est. value to hit the strict ${fmtMoney(mao)} 70% MAO ceiling (ARV ${fmtMoney(arv)}, ~${fmtMoney(rehab)} modeled rehab)`);
+  }
+  return notes.slice(0, 2).join('; ');
+}
+
+function synthesizePeerFilterReplyJs(rows, sum, appliedSpec, qLow, priorCount) {
+  const prof = computeSliceContrastProfile(rows);
+  const n = sum.row_count;
+  const deepMode = /\b(why|walk me through|what do you think|make sense|pencil|brrrr|cash\s*flow|yield|flip|arv|spread|infill|adu|potential\s+sellers?)\b/.test(qLow);
+  let lead = (priorCount && n > 0 && n < priorCount)
+    ? `Narrowing that cut brings us from ${priorCount.toLocaleString()} down to ${n.toLocaleString()} listings (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit)`
+    : `Pulled ${n.toLocaleString()} listings into the table below (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit)`;
+  const statBits = [];
+  if (sum.median_estimated_value) statBits.push(`a ${fmtMoney(sum.median_estimated_value)} median value`);
+  if (sum.median_equity_pct) statBits.push(`${sum.median_equity_pct}% median equity`);
+  if (sum.median_ownership_years) statBits.push(`${sum.median_ownership_years}-yr median hold`);
+  lead += statBits.length ? ` sitting at ${statBits.join(', ')} (public records).` : ` (county GIS omits public valuations here, so we lean on lot, unit, and ownership signals).`;
+
+  const insights = [];
+  if (prof.multiPct >= 65 && !(appliedSpec && appliedSpec.propertyType)) {
+    insights.push(`Notice how that threshold tilts the mix heavily toward small multifamily — ${prof.multiPct}% of what's left is 2–4 unit plexes rather than single-family homes.`);
+  }
+  if (prof.entityPct >= 55 && !(appliedSpec && appliedSpec.ownerType)) {
+    insights.push(`Entity ownership is thick here (${prof.entityPct}% LLC/corporate, ${prof.absenteePct}% absentee)` + (prof.indivLongHoldCount > 0 ? `, though there are still ${prof.indivLongHoldCount.toLocaleString()} non-corporate 12+ yr holds if you'd rather target tired individual sellers than other investors' inventory.` : '.'));
+  } else if (prof.indivLongHoldCount >= Math.max(5, Math.floor(n * 0.25))) {
+    insights.push(`Good off-market fatigue signal: ${prof.indivLongHoldCount.toLocaleString()} of these are non-corporate owners sitting on 12+ yr holds (${prof.absenteePct}% absentee overall), meaning low historical Prop 13 bases and room to negotiate.`);
+  } else if (prof.absenteePct >= 75) {
+    insights.push(`Nearly the entire slice (${prof.absenteePct}%) is non-owner-occupied (${prof.llcCount.toLocaleString()} in LLCs).`);
+  }
+
+  const frictions = [];
+  if (prof.medianYieldPct > 0 && prof.medianYieldPct < 4.5 && prof.yield6PlusCount > 0) {
+    frictions.push(`headline gross yield is tight at a ${prof.medianYieldPct}% median, with only ${prof.yield6PlusCount.toLocaleString()} rows clearing 6%+ on modeled HUD rents`);
+  } else if (prof.medianYieldPct >= 6.2) {
+    frictions.push(`modeled cash-flow yield holds up well at a ${prof.medianYieldPct}% median (${prof.yield6PlusCount.toLocaleString()} rows at 6%+)`);
+  }
+  if (prof.laMeasureUlaCount > 0) frictions.push(`${prof.laMeasureUlaCount.toLocaleString()} City of LA parcels sit above the ~$5.15M Measure ULA transfer-tax cliff`);
+  if (prof.rsoPre1979MultiCount > 0 && sum.multifamily_2_to_4_count > 0) frictions.push(`${prof.rsoPre1979MultiCount.toLocaleString()} pre-1979 plexes sit in local RSO jurisdictions`);
+  if (prof.vhfhszFireCount > 0 && !(appliedSpec && appliedSpec.excludeFireAlert)) frictions.push(`${prof.vhfhszFireCount.toLocaleString()} sit in CAL FIRE VHFHSZ zones (FAIR Plan carry)`);
+  if (frictions.length) insights.push(`On the underwriting side, ${frictions.slice(0, deepMode ? 3 : 2).join('; and ')}.`);
+
+  const paras = [[lead].concat(insights.slice(0, deepMode ? 3 : 2)).join(' ')];
+  const ranked = (rankCandidates(rows, qLow).rankedRows || rows).slice(0, deepMode ? 5 : 3);
+  if (ranked.length) {
+    const lines = ranked.map((r, idx) => {
+      const loc = [r.street || r.address, r.city].filter(Boolean).join(', ');
+      const m = [];
+      if (Number(r.est_market_value || 0) > 0) m.push('Est. ' + fmtMoney(r.est_market_value));
+      if (Number(r.mao_70 || 0) > 0) m.push('70% MAO ' + fmtMoney(r.mao_70));
+      if (Number(r.hud_rent_mo || 0) > 0) m.push('Rent ' + fmtMoney(r.hud_rent_mo) + '/mo' + (r.gross_yield_pct ? ` (${r.gross_yield_pct}% yield)` : ''));
+      if (Number(r.sqft || 0) > 0) m.push(fmtNum(r.sqft) + ' sqft');
+      const ang = describeStandoutDealAngleJs(r);
+      return `${idx + 1}. ${loc} (${m.length ? m.join(' · ') : (r.county || 'CA')}) — ${ang || 'on-hand public GIS record'}.`;
+    });
+    paras.push('Standouts in this slice:\n' + lines.join('\n'));
+  }
+  return paras.join('\n\n');
+}
+
 function summarizeActiveDataset(rows) {
   const list = Array.isArray(rows) ? rows : FILTERED;
   const stats = filterParcels({}, list);
@@ -3567,35 +3703,48 @@ function summarizeActiveDataset(rows) {
 function buildPropertyCardAnswer(prop, qLow) {
   const p = humanPropertyObject(prop);
   const loc = `${p.street}, ${p.city}, ${p.state} ${p.zip}`.replace(/\s+,/g, ',').trim();
+  const val = Number(p.estimated_value || 0);
+  const arv = Number(p.estimated_arv || 0);
+  const rehab = Number(p.estimated_rehab || 0);
+  const mao = Number(p.offer_ceiling_70_pct || 0);
+  const rent = Number(p.estimated_monthly_rent || 0);
+  const yld = Number(p.gross_yield_pct || 0);
   const bits = [];
   if (/rent|yield|cashflow|income/.test(qLow)) {
-    bits.push(`${loc} has an estimated rent of ${fmtMoney(p.estimated_monthly_rent)}/mo (${p.gross_yield_pct ? p.gross_yield_pct + '% gross yield' : 'yield unavailable'}).`);
+    bits.push(`On ${loc}, modeled HUD rent sits at ${fmtMoney(rent)}/mo (${yld ? yld + '% gross yield' : 'yield unavailable'})` + (yld > 0 && yld < 4.6 ? ` — tight for pure cash flow at current basis unless you're adding an ADU or buying at a discount.` : '.'));
   }
   if (/value|worth|price|arv|rehab|mao|offer|assessed/.test(qLow)) {
-    bits.push(`Valuation for ${loc}: estimated value ${fmtMoney(p.estimated_value)}, assessed value ${fmtMoney(p.assessed_value)}, ARV ${fmtMoney(p.estimated_arv)}, rehab ${fmtMoney(p.estimated_rehab)}, and 70% offer ceiling ${fmtMoney(p.offer_ceiling_70_pct)}.`);
+    const spreadNote = (val > 0 && mao > 0)
+      ? (val > mao
+          ? `Buying near the ${fmtMoney(val)} estimated value sits ${fmtMoney(val - mao)} above the strict 70% flip ceiling (${fmtMoney(mao)} on ${fmtMoney(arv)} ARV and ~${fmtMoney(rehab)} modeled rehab, unseen interior), once you account for 8%–10% SoCal closing/carry drag and the Prop 13 reassessment.`
+          : `At ${fmtMoney(val)} estimated value against a ${fmtMoney(mao)} 70% ceiling (${fmtMoney(arv)} ARV, ~${fmtMoney(rehab)} rehab), there is ${fmtMoney(mao - val)} of modeled acquisition headroom.`)
+      : `Valuation on file: estimated value ${fmtMoney(val)}, assessed value ${fmtMoney(p.assessed_value)}.`;
+    bits.push(`${loc} (assessed at ${fmtMoney(p.assessed_value)}): ${spreadNote}`);
   }
   if (/owner|mailing|absentee|portfolio|who owns/.test(qLow)) {
-    bits.push(`Owner on record: ${p.owner_name || 'not listed on public record'}; mailing address: ${p.mailing_address || 'not listed'}; absentee: ${p.absentee_owner ? 'Yes' : 'No'}; portfolio holdings: ${p.portfolio_properties}.`);
+    bits.push(`Title on ${loc} is held by ${p.owner_name || 'unlisted owner'} (${p.owner_type || 'unclassified'}, absentee: ${p.absentee_owner ? 'Yes' : 'No'}, mailing: ${p.mailing_address || 'not listed'}, portfolio holdings: ${p.portfolio_properties})` + (p.ownership_years >= 12 && p.owner_type !== 'LLC' ? ` — a ${p.ownership_years}-yr hold with real Prop 13 basis cushion.` : '.'));
   }
   if (/tenure|ownership|equity|how long/.test(qLow)) {
-    bits.push(`Ownership length is ${p.ownership_years ? p.ownership_years + ' years' : 'not listed'} with estimated equity of ${p.estimated_equity_pct ? p.estimated_equity_pct + '%' : 'not listed'}.`);
+    bits.push(`Held for ${p.ownership_years ? p.ownership_years + ' years' : 'unlisted tenure'} at ${p.estimated_equity_pct ? p.estimated_equity_pct + '% estimated equity' : 'unlisted equity'}.`);
   }
   if (/permit/.test(qLow)) {
     bits.push(p.permit_count > 0
-      ? `${loc} has ${p.permit_count} permit(s), largest valued at ${fmtMoney(p.largest_permit_value)}${p.latest_permit_date ? ' (latest ' + p.latest_permit_date + (p.latest_permit_scope ? ': ' + p.latest_permit_scope : '') + ')' : ''}.`
-      : `${loc} shows 0 permits on public record.`);
+      ? `${loc} carries ${p.permit_count} building permit(s), peaking at ${fmtMoney(p.largest_permit_value)}${p.latest_permit_date ? ' (latest ' + p.latest_permit_date + (p.latest_permit_scope ? ': ' + p.latest_permit_scope : '') + ')' : ''}.`
+      : `${loc} shows 0 permits on public county record.`);
   }
   if (/fire|hazard|vhfhsz|adu|sb9|sb 9/.test(qLow)) {
-    bits.push(`Fire hazard status for ${loc} is ${p.fire_hazard}, and ADU / SB 9 status is ${p.adu_sb9}.`);
+    bits.push(`Fire hazard status on ${loc} is ${p.fire_hazard}, and ADU / SB 9 infill status is ${p.adu_sb9}${p.lot_sqft >= 10000 ? ' on a ' + fmtNum(p.lot_sqft) + ' sq ft lot' : ''}.`);
   }
   if (/distress|tax|foreclos|probate|bankrupt|divorce|nod/.test(qLow)) {
-    bits.push(`Distress flags for ${loc}: ${p.distress_flags.length ? p.distress_flags.join(', ') : 'none on file'}${p.tax_status ? ' (Tax status: ' + p.tax_status + ')' : ''}.`);
+    bits.push(`Distress/lien signals on ${loc}: ${p.distress_flags.length ? p.distress_flags.join(', ') : 'none on public roll'}${p.tax_status ? ' (Tax status: ' + p.tax_status + ')' : ''}.`);
   }
   if (!bits.length) {
+    const angle = describeStandoutDealAngleJs(prop);
     bits.push(
       `${loc} (${p.county} County, APN ${p.apn}) is a ${p.property_type}${p.living_sqft ? ', ' + fmtNum(p.living_sqft) + ' sq ft' : ''}${p.lot_sqft ? ' on a ' + fmtNum(p.lot_sqft) + ' sq ft lot' : ''}${p.year_built ? ', built ' + p.year_built : ''}. ` +
-      `Estimated value is ${fmtMoney(p.estimated_value)} (ARV ${fmtMoney(p.estimated_arv)}, 70% ceiling ${fmtMoney(p.offer_ceiling_70_pct)}), rent ${fmtMoney(p.estimated_monthly_rent)}/mo, ` +
-      `ownership ${p.ownership_years ? p.ownership_years + ' yrs' : 'N/A'}, equity ${p.estimated_equity_pct ? p.estimated_equity_pct + '%' : 'N/A'}, absentee: ${p.absentee_owner ? 'Yes' : 'No'}, fire hazard: ${p.fire_hazard}.`
+      `Estimated value sits at ${fmtMoney(val)} (ARV ${fmtMoney(arv)}, 70% ceiling ${fmtMoney(mao)}), modeled rent ${fmtMoney(rent)}/mo${yld ? ' (' + yld + '% yield)' : ''}, ` +
+      `ownership ${p.ownership_years ? p.ownership_years + ' yrs' : 'N/A'}, equity ${p.estimated_equity_pct ? p.estimated_equity_pct + '%' : 'N/A'}, absentee: ${p.absentee_owner ? 'Yes' : 'No'}, fire hazard: ${p.fire_hazard}.` +
+      (angle ? ` Key angle: ${angle}.` : '')
     );
   }
   return bits.join(' ');
@@ -3694,7 +3843,11 @@ function buildDatasetAnswer(rows, qLow) {
     if (!priced.length) return { text: `None of the ${sum.row_count.toLocaleString()} listings in this report have an estimated value on record.`, rankedRows: null };
     return { text: `Highest estimated values in this report: ${priced.map(r => `${r.street || r.address}, ${r.city} (${fmtMoney(r.est_market_value)})`).join('; ')}.`, rankedRows: priced };
   }
-  return { text: `The current report shows ${sum.row_count.toLocaleString()} listings (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit). Absentee: ${sum.absentee_pct}% (${sum.absentee_count.toLocaleString()}), median value: ${fmtMoney(sum.median_estimated_value)}, median ownership: ${sum.median_ownership_years ? sum.median_ownership_years + ' yrs' : 'N/A'}, median equity: ${sum.median_equity_pct ? sum.median_equity_pct + '%' : 'N/A'}. Top counties: ${sum.top_counties || '—'}. Top cities: ${sum.top_cities || '—'}.`, rankedRows: null };
+  const profDs = computeSliceContrastProfile(active);
+  const skewNote = profDs.entityPct >= 50
+    ? ` Entity ownership sits at ${profDs.entityPct}% (${profDs.llcCount.toLocaleString()} LLCs), alongside ${profDs.indivLongHoldCount.toLocaleString()} non-corporate 12+ yr holds.`
+    : (profDs.indivLongHoldCount > 0 ? ` Includes ${profDs.indivLongHoldCount.toLocaleString()} non-corporate 12+ yr holds with low historical Prop 13 bases.` : '');
+  return { text: `This active slice holds ${sum.row_count.toLocaleString()} listings (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit) — ${sum.absentee_pct}% absentee (${sum.absentee_count.toLocaleString()}), median value ${fmtMoney(sum.median_estimated_value)}, median hold ${sum.median_ownership_years ? sum.median_ownership_years + ' yrs' : 'N/A'}, median equity ${sum.median_equity_pct ? sum.median_equity_pct + '%' : 'N/A'}.${skewNote} Top counties: ${sum.top_counties || '—'}. Top cities: ${sum.top_cities || '—'}.`, rankedRows: null };
 }
 
 function evaluateMarketQuestion(questionRaw, stateOverride) {
@@ -3801,12 +3954,13 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
 
   if ((parsed.hasFilterCriteria && !isCoverageOrComparisonOnly) || (explicitPivot && isRealEstateRelated(qLow))) {
     const curSnap = (stateOverride && stateOverride.currentFilters) ? stateOverride.currentFilters : getCurrentFilterSnapshot();
+    const priorCount = (Object.keys(curSnap || {}).length > 0 && Array.isArray(activeRows)) ? activeRows.length : 0;
     const mergedSpec = mergeProgressiveFilters(curSnap, parsed.criteria, qLow);
     const res = filterParcels(mergedSpec, DATA);
     const diag = diagnoseFilterFunnel(mergedSpec, DATA);
     const sum = summarizeActiveDataset(res.matchedRows);
     const reply = res.totalMatched > 0
-      ? `Pulled ${res.totalMatched.toLocaleString()} listings into the table below (${sum.single_family_count.toLocaleString()} single-family, ${sum.multifamily_2_to_4_count.toLocaleString()} 2–4 unit). Absentee: ${sum.absentee_pct}%, median value: ${fmtMoney(sum.median_estimated_value)}, median ownership: ${sum.median_ownership_years ? sum.median_ownership_years + ' yrs' : 'N/A'}. Top counties: ${sum.top_counties || '—'}.`
+      ? synthesizePeerFilterReplyJs(res.matchedRows, sum, res.explorerFilter, qLow, priorCount)
       : formatZeroMatchText(diag);
     return {
       ok: true,
@@ -4303,8 +4457,10 @@ async function callLocalComputeChat(question, det, activeRows, focusedProp, hist
 
 async function callByokProvider(provider, model, apiKey, question, det, activeRows, focusedProp, history) {
   const sysPrompt = [
-    'Answer concisely in plain English as a real estate analyst using ONLY the verified property data below.',
-    'Do not use agent speak, underscore field names, vectors, code blocks, JSON, or file paths.',
+    'Speak as an experienced California real-estate acquisitions colleague discussing the screen with a peer investor using ONLY the verified property data below.',
+    'Assume shared fluency: NEVER give textbook definitions of ARV, MAO, cap rate, LTV, LLC, absentee, Prop 13, AB 1482, RSO, Measure ULA, or SB 9.',
+    'Walk the line between evidence and peer inference (evidence -> implication): cite exact counts, medians, ownership/type skews, and concrete addresses/numbers from CONTEXT, and explain WHY they matter for underwriting or deal sourcing.',
+    'Do not use agent speak, underscore field names, vectors, code blocks, JSON, or file paths, and never invent parcel prices or counts.',
     'If the message does not relate to the real estate dataset/property or is negative feedback, reply with THIS EXACT TEXT AND NOTHING ELSE:',
     LIMITED_FUNCTIONS_REPLY,
     '',
@@ -4312,6 +4468,7 @@ async function callByokProvider(provider, model, apiKey, question, det, activeRo
     JSON.stringify({
       focus_mode: det.focusMode,
       active_report_summary: summarizeActiveDataset(activeRows),
+      slice_contrast_profile: computeSliceContrastProfile(activeRows),
       sample_rows: activeRows.slice(0, 10).map(humanPropertyObject),
       focused_property: focusedProp ? humanPropertyObject(focusedProp) : null,
       baseline: det.reply,
