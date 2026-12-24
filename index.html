@@ -1747,6 +1747,10 @@ body {
             <input type="number" id="fMinLot" min="0" placeholder="e.g. 10000">
           </div>
           <div class="fd-field">
+            <label for="fMinMarket">Min Est. Value ($)</label>
+            <input type="number" id="fMinMarket" min="0" step="25000" placeholder="e.g. 1000000">
+          </div>
+          <div class="fd-field">
             <label for="fCondition">Condition</label>
             <select id="fCondition">
               <option value="">All</option>
@@ -2484,7 +2488,7 @@ const CONSTRAINT_LABELS = {
   counties: 'County', city: 'City', zip: 'ZIP', street: 'Street', apn: 'APN',
   propertyType: 'Property Type', ownerType: 'Owner Type', owner: 'Owner',
   minBeds: 'Min Beds', minSqft: 'Min SqFt', minLot: 'Min Lot SqFt',
-  minYear: 'Year Built Min', maxYear: 'Year Built Max', maxMarket: 'Max Est. Value',
+  minYear: 'Year Built Min', maxYear: 'Year Built Max', minMarket: 'Min Est. Value', maxMarket: 'Max Est. Value',
   minTenure: 'Min Ownership Yrs', minEquity: 'Min Equity %',
   minOwned: 'Properties Owned Min', maxOwned: 'Properties Owned Max', portfolioOnly: 'Portfolio (2+)',
   saleFrom: 'Last Sale From', saleTo: 'Last Sale To', excludeUnknownSale: 'Exclude Unknown Sale Dates',
@@ -2553,7 +2557,8 @@ function normalizeFilterSpec(raw) {
   if (['LLC','Trust','Corporate','Individual','LLC_CORP'].includes(ot)) out.ownerType = ot;
   const nums = [
     ['minBeds', raw.minBeds], ['minSqft', raw.minSqft], ['minLot', raw.minLot || raw.minLotSqft],
-    ['minYear', raw.minYear], ['maxYear', raw.maxYear], ['maxMarket', raw.maxMarket || raw.maxValue],
+    ['minYear', raw.minYear], ['maxYear', raw.maxYear],
+    ['minMarket', raw.minMarket || raw.minValue], ['maxMarket', raw.maxMarket || raw.maxValue],
     ['minTenure', raw.minTenure], ['minEquity', raw.minEquity],
     ['minOwned', raw.minOwned || raw.minPortfolioCount], ['maxOwned', raw.maxOwned]
   ];
@@ -2822,6 +2827,7 @@ function rowMatchesConstraint(r, key, val) {
   if (key === 'minLot') return Number(r.lot_sqft || 0) >= Number(val);
   if (key === 'minYear') { const y = Number(r.year_built || 0); return y > 0 && y >= Number(val); }
   if (key === 'maxYear') { const y = Number(r.year_built || 0); return y > 0 && y <= Number(val); }
+  if (key === 'minMarket') { const mv = Number(r.est_market_value || 0); return mv >= Number(val); }
   if (key === 'maxMarket') { const mv = Number(r.est_market_value || 0); return mv > 0 && mv <= Number(val); }
   if (key === 'minTenure') return Number(r.ownership_years || 0) >= Number(val);
   if (key === 'minEquity') return Number(r.est_equity_pct || 0) >= Number(val);
@@ -2867,7 +2873,7 @@ function isFieldPopulatedInRow(r, key) {
   if (key === 'minSqft') return Number(r.sqft || 0) > 0;
   if (key === 'minLot') return Number(r.lot_sqft || 0) > 0;
   if (key === 'minYear' || key === 'maxYear') return Number(r.year_built || 0) > 0;
-  if (key === 'maxMarket') return Number(r.est_market_value || 0) > 0;
+  if (key === 'minMarket' || key === 'maxMarket') return Number(r.est_market_value || 0) > 0;
   if (key === 'minTenure') return Number(r.ownership_years || 0) > 0;
   if (key === 'minEquity') return Number(r.est_equity_pct || 0) > 0;
   if (key === 'saleFrom' || key === 'saleTo' || key === 'excludeUnknownSale') return Boolean(rowLastSaleDate(r));
@@ -2878,7 +2884,7 @@ function isFieldPopulatedInRow(r, key) {
 
 const FUNNEL_STEP_ORDER = [
   'counties','city','zip','street','apn',
-  'propertyType','minBeds','minSqft','minLot','minYear','maxYear','maxMarket',
+  'propertyType','minBeds','minSqft','minLot','minYear','maxYear','minMarket','maxMarket',
   'condition','mlsStatus',
   'ownerType','owner','absenteeOnly','minOwned','maxOwned','portfolioOnly',
   'minTenure','minEquity','saleFrom','saleTo','excludeUnknownSale',
@@ -2891,6 +2897,9 @@ function diagnoseFilterFunnel(filterSpec, sourceRows) {
   const contradictions = [];
   if (norm.minYear && norm.maxYear && norm.minYear > norm.maxYear) {
     contradictions.push(`Year Built Min (${norm.minYear}) > Max (${norm.maxYear})`);
+  }
+  if (norm.minMarket && norm.maxMarket && norm.minMarket > norm.maxMarket) {
+    contradictions.push(`Min Est. Value (${fmtMoney(norm.minMarket)}) > Max (${fmtMoney(norm.maxMarket)})`);
   }
   if (norm.minOwned && norm.maxOwned && norm.minOwned > norm.maxOwned) {
     contradictions.push(`Properties Owned Min (${norm.minOwned}) > Max (${norm.maxOwned})`);
@@ -2975,14 +2984,17 @@ function mergeProgressiveFilters(currentSnap, parsedCriteria, qLow) {
   if (wantsReset && !Object.keys(next).length) return {};
   if (wantsReset) return next;
 
-  // Check for single-filter relaxation commands
-  if (/\b(remove|drop|clear|relax)\b/.test(q)) {
+  // Check for single-filter relaxation commands (do NOT treat double-negation 'exclude those that do not have X' as a drop!)
+  const isDoubleNegReq = /\b(?:exclude|drop|remove|filter\s+out)\s+(?:those|listings?|properties|homes|ones|any)?\s*(?:that\s+|which\s+)?(?:do\s+not|don't|dont|without|lacking)\b/.test(q);
+  if (/\b(remove|drop|clear|relax)\b/.test(q) && !isDoubleNegReq) {
     const relaxed = Object.assign({}, cur);
     if (/\bllc\b|owner\s*type/.test(q)) delete relaxed.ownerType;
     if (/\bsqft\b|square\s*f/.test(q)) delete relaxed.minSqft;
     if (/\blot\b/.test(q)) delete relaxed.minLot;
     if (/\bbed/.test(q)) delete relaxed.minBeds;
     if (/\byear\b|built/.test(q)) { delete relaxed.minYear; delete relaxed.maxYear; }
+    if (/\bvalue\b|price|\$/.test(q)) { delete relaxed.minMarket; delete relaxed.maxMarket; }
+    if (/\bcity\b/.test(q) && !next.city) delete relaxed.city;
     if (/\bpermit/.test(q)) delete relaxed.hasPermit;
     if (/\bportfolio\b|owned|doors/.test(q)) { delete relaxed.minOwned; delete relaxed.maxOwned; delete relaxed.portfolioOnly; }
     if (/\babsentee\b/.test(q)) delete relaxed.absenteeOnly;
@@ -2995,8 +3007,13 @@ function mergeProgressiveFilters(currentSnap, parsedCriteria, qLow) {
 
   const curHasFilters = Object.keys(cur).length > 0;
   const isSwitchLoc = /\b(switch to|pivot to|try|instead in|change to)\b/.test(q);
-  const nextHasLoc = Boolean(next.counties || next.city || next.zip || next.apn);
-  const explicitNewPull = /\b(pull|show me|find|load)\b/.test(q) && nextHasLoc && !/\b(also|keep|keeping|still|and now|narrow|refine|filter)\b/.test(q);
+  const sameActiveCounty = Boolean(
+    cur.counties && next.counties &&
+    cur.counties.map(x => x.toLowerCase()).join('|') === next.counties.map(x => x.toLowerCase()).join('|')
+  );
+  const hasRefineCue = /\b(also|keep|keeping|leaving|still|and now|narrow|condense|restrict|refine|filter|filtered|both|only|exclude)\b/.test(q);
+  const nextHasLoc = Boolean((next.counties && !sameActiveCounty) || (next.city && !sameActiveCounty) || next.zip || next.apn);
+  const explicitNewPull = /\b(pull|show me|find|load)\b/.test(q) && nextHasLoc && !hasRefineCue;
 
   if (!curHasFilters || (explicitNewPull && !isSwitchLoc)) {
     return next;
@@ -3005,7 +3022,7 @@ function mergeProgressiveFilters(currentSnap, parsedCriteria, qLow) {
   const merged = Object.assign({}, cur, next);
   if (cur.leadLists && next.leadLists) merged.leadLists = Array.from(new Set(cur.leadLists.concat(next.leadLists)));
   if (cur.distressFlags && next.distressFlags) merged.distressFlags = Array.from(new Set(cur.distressFlags.concat(next.distressFlags)));
-  if (next.counties && !next.city && cur.city) delete merged.city;
+  if (next.counties && !sameActiveCounty && !next.city && cur.city) delete merged.city;
   return normalizeFilterSpec(merged);
 }
 
@@ -3252,11 +3269,29 @@ function extractCountiesFromQuestion(qLow) {
 }
 
 function extractCityFromQuestion(qLow) {
-  const padded = ' ' + qLow.replace(/[?!.,;:]/g, ' ') + ' ';
+  const padded = ' ' + qLow.replace(/[?!.,;:"'()]/g, ' ') + ' ';
+  const homonyms = {
+    'los angeles': 'Los Angeles', 'san diego': 'San Diego', 'riverside': 'Riverside',
+    'fresno': 'Fresno', 'san bernardino': 'San Bernardino', 'monterey': 'Monterey',
+    'ventura': 'Ventura', 'san luis obispo': 'San Luis Obispo', 'orange': 'Orange'
+  };
+  const activeCountiesLow = new Set(((ACTIVE_FILTER_STATE && ACTIVE_FILTER_STATE.counties) || []).map(x => String(x).toLowerCase()));
+  for (const [hLow, hCanon] of Object.entries(homonyms)) {
+    if (!padded.includes(' ' + hLow + ' ') && !(hLow === 'los angeles' && (padded.includes(' la city ') || padded.includes(' city of la ')))) continue;
+    const escH = hLow.replace(/\s+/g, '\\s+');
+    const explicitCity = (
+      new RegExp(`\\bboth\\s+(?:the\\s+)?city\\s+and\\s+(?:the\\s+)?county\\s+of\\s+${escH}\\b`).test(qLow) ||
+      new RegExp(`\\bcity\\s+of\\s+${escH}\\b`).test(qLow) ||
+      new RegExp(`\\b${escH}\\s+city\\b`).test(qLow) ||
+      (hLow === 'los angeles' && /\b(?:city\s+of\s+l\.?a\.?|l\.?a\.?\s+city)\b/.test(qLow)) ||
+      (/\b(?:city\s+(?:column|filter|field|addresses?)|"city"|'city'|filtered\s+by)\b/.test(qLow) && new RegExp(`\\b${escH}\\b`).test(qLow)) ||
+      (activeCountiesLow.has(hLow) && /\b(?:city|addresses?)\b/.test(qLow))
+    );
+    if (explicitCity) return hCanon;
+  }
   for (const city of KNOWN_CITIES) {
     const cLow = city.toLowerCase();
-    // Skip county names handled separately unless explicitly city
-    if (['los angeles', 'san diego', 'riverside', 'fresno', 'san bernardino', 'monterey', 'ventura', 'san luis obispo', 'orange'].includes(cLow)) continue;
+    if (homonyms[cLow]) continue;
     if (padded.includes(' ' + cLow + ' ')) return city;
   }
   return '';
@@ -3297,7 +3332,11 @@ function parseSearchCriteria(qRaw, qLow) {
   const apn = extractApnFromQuestion(qRaw);
   const yrM = qLow.match(/(\d+)\s*\+?\s*(?:yr|year)s?\s*(?:owned|ownership|tenure)/) || qLow.match(/(\d+)\s*\+?\s*(?:yr|year)/);
   const eqM = qLow.match(/(\d+)\s*%\s*(?:\+?\s*)?eq/);
-  const priceM = qLow.match(/(?:under|below|max|<)\s*\$?\s*([\d.]+)\s*(k|m)?/i);
+  const priceM = qLow.match(/(?:under|below|less\s+than|up\s+to|max(?:imum)?(?:\s+value|\s+price)?|<=?)\s*(?:\$\s*([\d,]+(?:\.\d+)?)\s*(k|m)?\s*(million|thousand|dollars?)?|([\d,]+(?:\.\d+)?)\s*(k|m)?\s*(million|thousand|dollars?))(?!\s*\+?\s*(?:sq\s*ft|sqft|sf|lot|beds?|doors?|yrs?|years?|%))/i);
+  const minPriceM = (
+    qLow.match(/\b(?:estimated\s+value|est\.?\s*value|market\s+value|valued?|worth|priced?|listings?)\s+(?:is\s+|of\s+|at\s+)?(?:exceeding|exceeds?|over|above|greater\s+than|more\s+than|at\s+least|min(?:imum)?|>=?)\s*\$?\s*([\d,]+(?:\.\d+)?)\s*(k|m)?(?:\s*(million|thousand|dollars?))?(?!\s*\+?\s*(?:sq\s*ft|sqft|sf|lot|beds?|doors?|yrs?|years?|%))/i) ||
+    qLow.match(/\b(?:exceeding|exceeds?|over|above|greater\s+than|more\s+than|at\s+least|min(?:imum)?(?:\s+value|\s+price)?)\s*(?:\$\s*([\d,]+(?:\.\d+)?)\s*(k|m)?(?:\s*(million|thousand|dollars?))?|([\d,]+(?:\.\d+)?)\s*(k|m)?\s*(million|thousand|dollars?))(?!\s*\+?\s*(?:sq\s*ft|sqft|sf|lot|beds?|doors?|yrs?|years?|%))/i)
+  );
   const sqftM = qLow.match(/(?:over|above|min|>=?|at least)?\s*([\d,]+)\s*\+?\s*(?:sq\s*ft|sqft|sf)\b(?!\s*lot)/i);
   const lotM = qLow.match(/([\d,]+)\s*\+?\s*(?:sq\s*ft|sqft|sf)?\s*lot\b|lot\s*(?:size|over|above|>=?)?\s*([\d,]+)/i);
   const bedsM = qLow.match(/(\d+)\s*(?:\+|plus|or more)?\s*(?:bed|beds|br|bedroom|bedder)/i);
@@ -3305,12 +3344,19 @@ function parseSearchCriteria(qRaw, qLow) {
   const minYearM = qLow.match(/(?:built\s*(?:after|since|>=?)|newer\s*than)\s*(19\d{2}|20\d{2})/i);
   const ownedM = qLow.match(/(\d+)\s*(?:\+|plus|or more)\s*(?:properties|doors|homes|parcels)\b|owns?\s*(\d+)\s*\+?/i);
 
-  let maxMarket = 0;
-  if (priceM) {
-    const num = parseFloat(priceM[1]);
-    const unit = (priceM[2] || '').toLowerCase();
-    maxMarket = unit === 'm' ? num * 1000000 : (unit === 'k' ? num * 1000 : num);
-  }
+  const parseDollarMatch = (m) => {
+    if (!m) return 0;
+    const rawNum = m[1] || m[4] || '0';
+    const u = String(m[2] || m[5] || '').toLowerCase();
+    const wu = String(m[3] || m[6] || '').toLowerCase();
+    let v = parseFloat(String(rawNum).replace(/,/g, ''));
+    if (!Number.isFinite(v) || v <= 0) return 0;
+    if (u === 'm' || wu.startsWith('mill')) v *= 1000000;
+    else if (u === 'k' || wu.startsWith('thousand')) v *= 1000;
+    return v >= 25000 ? Math.round(v) : 0;
+  };
+  const maxMarket = parseDollarMatch(priceM);
+  const minMarket = parseDollarMatch(minPriceM);
   const minSqft = sqftM ? parseInt(sqftM[1].replace(/,/g, ''), 10) : 0;
   let minLot = lotM ? parseInt((lotM[1] || lotM[2] || '0').replace(/,/g, ''), 10) : 0;
   if (!minLot && /quarter[-\s]?acre/.test(qLow)) minLot = 10000;
@@ -3362,7 +3408,7 @@ function parseSearchCriteria(qRaw, qLow) {
 
   const hasFilterCriteria = Boolean(
     counties.length || city || zip || apn || wantMulti || wantSfr || yrM || eqM ||
-    maxMarket > 0 || minSqft > 0 || minLot > 0 || minBeds > 0 || maxYear > 0 || minYear > 0 ||
+    minMarket > 0 || maxMarket > 0 || minSqft > 0 || minLot > 0 || minBeds > 0 || maxYear > 0 || minYear > 0 ||
     minOwned > 0 || ownerType || condition || mlsStatus || absenteeOnly || portfolioOnly ||
     hasPermit || aduOnly || excludeFireAlert || fireCheckedOnly || distressFlags.length ||
     leadLists.length || wantsRelaxOrReset
@@ -3383,6 +3429,7 @@ function parseSearchCriteria(qRaw, qLow) {
       maxYear: maxYear > 0 ? maxYear : undefined,
       minTenure: (yrM && !maxYear && !minYear) ? parseInt(yrM[1], 10) : undefined,
       minEquity: eqM ? parseInt(eqM[1], 10) : undefined,
+      minMarket: minMarket > 0 ? minMarket : undefined,
       maxMarket: maxMarket > 0 ? maxMarket : undefined,
       minSqft: minSqft > 0 ? minSqft : undefined,
       minOwned: minOwned > 0 ? minOwned : (portfolioOnly ? 2 : undefined),
@@ -3425,9 +3472,10 @@ function rankCandidates(rows, qLow) {
     const arv = Number(r.est_arv || 0);
     const rehab = Number(r.est_rehab || 0);
     const rent = Number(r.hud_rent_mo || 0);
-    const yld = Number(r.gross_yield_pct || 0) || (val > 0 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
-    const netSpread = (arv > 0 && val > 0) ? (arv - val - rehab) : 0;
-    const upsidePct = (val > 0 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
+    const rawYld = Number(r.gross_yield_pct || 0) || (val >= 50000 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
+    const yld = (val >= 50000 && rawYld <= 28) ? rawYld : 0;
+    const netSpread = (arv > 0 && val >= 50000 && arv <= val * 2.0) ? (arv - val - rehab) : 0;
+    const upsidePct = (val >= 50000 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
     const eq = Number(r.est_equity_pct || 0);
     const hasValuation = val > 0 && (yld > 0 || arv > 0 || eq > 0);
     let score = 0;
@@ -3693,7 +3741,7 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
       (c.zip && c.zip !== String(focusedProp.zip || '')) ||
       (c.apn && normApn(c.apn) !== normApn(focusedProp.apn || '')) ||
       (c.propertyType !== 'ALL' && !isPropPronoun) ||
-      c.minTenure > 0 || c.minEquity > 0 || c.maxMarket > 0 || c.minSqft > 0 ||
+      c.minTenure > 0 || c.minEquity > 0 || c.minMarket > 0 || c.maxMarket > 0 || c.minSqft > 0 ||
       (c.distressFlags && c.distressFlags.length > 0 && !isPropPronoun)
     );
 
@@ -4147,6 +4195,7 @@ function getCurrentFilterSnapshot() {
     minBeds: (document.getElementById('fMinBeds') || {}).value || '',
     maxYear: (document.getElementById('fMaxYear') || {}).value || '',
     minLot: (document.getElementById('fMinLot') || {}).value || '',
+    minMarket: (document.getElementById('fMinMarket') || {}).value || '',
     condition: (document.getElementById('fCondition') || {}).value || '',
     mlsStatus: (document.getElementById('fMlsStatus') || {}).value || '',
     minOwned: (document.getElementById('fMinOwned') || {}).value || '',
@@ -4185,9 +4234,10 @@ function applySortMode(sortMode, rows) {
     const arv = Number(r.est_arv || 0);
     const rehab = Number(r.est_rehab || 0);
     const rent = Number(r.hud_rent_mo || 0);
-    const yld = Number(r.gross_yield_pct || 0) || (val > 0 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
-    const netSpread = (arv > 0 && val > 0) ? (arv - val - rehab) : 0;
-    const upsidePct = (val > 0 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
+    const rawYld = Number(r.gross_yield_pct || 0) || (val >= 50000 && rent > 0 ? Math.round((rent * 12000) / val) / 10 : 0);
+    const yld = (val >= 50000 && rawYld <= 28) ? rawYld : 0;
+    const netSpread = (arv > 0 && val >= 50000 && arv <= val * 2.0) ? (arv - val - rehab) : 0;
+    const upsidePct = (val >= 50000 && netSpread > 0) ? Math.round((netSpread * 1000) / val) / 10 : 0;
     const eq = Number(r.est_equity_pct || 0);
     if (sortMode === 'yield') return yld * 10 + eq * 0.05;
     if (sortMode === 'flip_spread') return upsidePct * 10 + (netSpread / 100000);
@@ -4420,6 +4470,7 @@ function applyFilters(ef) {
   if (norm.minBeds && document.getElementById('fMinBeds')) document.getElementById('fMinBeds').value = String(norm.minBeds);
   if (norm.maxYear && document.getElementById('fMaxYear')) document.getElementById('fMaxYear').value = String(norm.maxYear);
   if (norm.minLot && document.getElementById('fMinLot')) document.getElementById('fMinLot').value = String(norm.minLot);
+  if (norm.minMarket && document.getElementById('fMinMarket')) document.getElementById('fMinMarket').value = String(norm.minMarket);
   if (norm.condition && document.getElementById('fCondition')) document.getElementById('fCondition').value = norm.condition;
   if (norm.mlsStatus && document.getElementById('fMlsStatus')) document.getElementById('fMlsStatus').value = norm.mlsStatus;
   if (norm.minOwned && document.getElementById('fMinOwned')) document.getElementById('fMinOwned').value = String(norm.minOwned);
@@ -4966,7 +5017,7 @@ function resetFilters(silent) {
     if (mOpt) mOpt.remove();
     countySel.value = '';
   }
-  ['colStreet','colCity','colZip','colApn','colType','colMaxValue','colMinSqft','colMinYear','colMinTenure','colMinEquity','colOwner','fOwnerType','fMinBeds','fMaxYear','fMinLot','fCondition','fMlsStatus','fMinOwned','fMaxOwned','fSaleFrom','fSaleTo'].forEach(id => {
+  ['colStreet','colCity','colZip','colApn','colType','colMaxValue','colMinSqft','colMinYear','colMinTenure','colMinEquity','colOwner','fOwnerType','fMinBeds','fMaxYear','fMinLot','fMinMarket','fCondition','fMlsStatus','fMinOwned','fMaxOwned','fSaleFrom','fSaleTo'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
