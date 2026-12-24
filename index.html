@@ -1613,8 +1613,10 @@ body {
 
   @media print {
     body { background: #fff; color: #000; }
-    header.doc-banner, .chat-stage, .toolbar-row, .tbl-wrap, .pager-bar, #backToFiltersBtn, .nl-heal-banner { display: none !important; }
-    .prop-card { display: block !important; position: static; max-height: none; border: none; box-shadow: none; }
+    header.doc-banner, .chat-stage, .toolbar-row, .pager-bar, #backToFiltersBtn, .nl-heal-banner, .auto-slots-bar, .filter-drawer, .save-inline-bar, .card-actions { display: none !important; }
+    .tbl-wrap { max-height: none !important; overflow: visible !important; border: none !important; }
+    .report-grid.has-card .tbl-wrap { display: none !important; }
+    .report-grid.has-card .prop-card { display: block !important; position: static; max-height: none; border: none; box-shadow: none; }
   }
 </style>
 </head>
@@ -4047,8 +4049,38 @@ function saveComputeConfigToStorage() {
   } catch (_e) {}
 }
 
+function isRemotePublicHost() {
+  try {
+    const loc = (typeof window !== 'undefined' && window.location) ? window.location : (typeof location !== 'undefined' ? location : null);
+    if (!loc) return false;
+    const host = String(loc.hostname || '').toLowerCase();
+    return loc.protocol === 'https:' && host !== 'localhost' && host !== '127.0.0.1';
+  } catch (_e) {
+    return false;
+  }
+}
+
+function updateSyncControlsAvailability() {
+  if (typeof document === 'undefined') return;
+  const hideLocalSync = isRemotePublicHost() && !LOCAL_COMPUTE_STATE.reachable;
+  for (const id of ['refreshSyncBtn', 'cardRefreshBtn']) {
+    const el = document.getElementById(id);
+    if (el && el.style) {
+      el.style.display = hideLocalSync ? 'none' : '';
+      el.disabled = hideLocalSync;
+    }
+  }
+}
+
+function markLocalComputeOffline() {
+  LOCAL_COMPUTE_STATE.reachable = false;
+  LOCAL_COMPUTE_STATE.model = '';
+  updateComputeIndicator();
+}
+
 function updateComputeIndicator() {
   if (typeof document === 'undefined') return;
+  updateSyncControlsAvailability();
   const dot = document.getElementById('computeDot');
   const lbl = document.getElementById('computeLabel');
   if (!dot || !lbl) return;
@@ -4445,12 +4477,22 @@ async function callLocalComputeChat(question, det, activeRows, focusedProp, hist
       signal: ctrl ? ctrl.signal : undefined
     });
     if (timer) clearTimeout(timer);
-    if (!resp.ok) return null;
+    if (!resp.ok) {
+      LOCAL_COMPUTE_STATE.reachable = false;
+      markLocalComputeOffline();
+      return null;
+    }
     const doc = await resp.json();
     if (!doc || !doc.ok || !doc.reply) return null;
+    if (!LOCAL_COMPUTE_STATE.reachable) {
+      LOCAL_COMPUTE_STATE.reachable = true;
+      updateComputeIndicator();
+    }
     return doc;
   } catch (_err) {
     if (timer) clearTimeout(timer);
+    LOCAL_COMPUTE_STATE.reachable = false;
+    markLocalComputeOffline();
     return null;
   }
 }
@@ -5432,6 +5474,7 @@ function renderPropertyCard() {
     </div>`;
 
   grid.classList.add('has-card');
+  updateSyncControlsAvailability();
 }
 
 function copyFocusedCard() {
@@ -5509,7 +5552,7 @@ async function pullSyncOverlayFromServer() {
   try {
     const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
     const resp = await fetch(base + '/api/sync/status', { method: 'GET', mode: 'cors' });
-    if (!resp.ok) return;
+    if (!resp.ok) { markLocalComputeOffline(); return; }
     const doc = await resp.json();
     if (!doc || !doc.ok) return;
     const qEl = document.getElementById('syncQuotaSummary');
@@ -5520,18 +5563,28 @@ async function pullSyncOverlayFromServer() {
       const n = applyOverlayPatchesToData(doc.overlay_patches_map);
       if (n > 0) { render(); if (FOCUSED_PROPERTY) renderPropertyCard(); }
     }
-  } catch (_e) {}
+  } catch (_e) {
+    markLocalComputeOffline();
+  }
 }
 
 async function runPushButtonSync() {
+  if (isRemotePublicHost() && !LOCAL_COMPUTE_STATE.reachable) {
+    updateSyncControlsAvailability();
+    return { ok: true, remoteStaticMode: true };
+  }
   const btn = document.getElementById('refreshSyncBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
   try {
     if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
     if (!LOCAL_COMPUTE_STATE.reachable) {
+      if (isRemotePublicHost()) {
+        updateSyncControlsAvailability();
+        return { ok: true, remoteStaticMode: true };
+      }
       if (btn) btn.textContent = 'Sync (Offline)';
       setTimeout(() => { if (btn) { btn.textContent = '↻ Sync'; btn.disabled = false; } }, 2000);
-      return;
+      return { ok: false, offline: true };
     }
     const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
     const resp = await fetch(base + '/api/sync/run', {
@@ -5539,6 +5592,11 @@ async function runPushButtonSync() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mode: 'quick' })
     });
+    if (!resp.ok) {
+      markLocalComputeOffline();
+      if (btn && !isRemotePublicHost()) btn.textContent = 'Sync Failed';
+      return { ok: false };
+    }
     const doc = await resp.json();
     if (doc && doc.ok) {
       if (doc.overlay_patches_map) applyOverlayPatchesToData(doc.overlay_patches_map);
@@ -5550,22 +5608,36 @@ async function runPushButtonSync() {
       btn.textContent = 'Sync Failed';
     }
   } catch (_e) {
-    if (btn) btn.textContent = 'Sync Error';
+    markLocalComputeOffline();
+    if (btn && !isRemotePublicHost()) btn.textContent = 'Sync Error';
   } finally {
-    setTimeout(() => { if (btn) { btn.textContent = '↻ Sync'; btn.disabled = false; } }, 2400);
+    setTimeout(() => {
+      if (btn && !(isRemotePublicHost() && !LOCAL_COMPUTE_STATE.reachable)) {
+        btn.textContent = '↻ Sync';
+        btn.disabled = false;
+      }
+    }, 2400);
   }
 }
 
 async function refreshFocusedPropertyLive() {
   if (!FOCUSED_PROPERTY) return;
+  if (isRemotePublicHost() && !LOCAL_COMPUTE_STATE.reachable) {
+    updateSyncControlsAvailability();
+    return { ok: true, remoteStaticMode: true };
+  }
   const btn = document.getElementById('cardRefreshBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Refreshing...'; }
   try {
     if (!LOCAL_COMPUTE_STATE.reachable) await probeLocalCompute(1500);
     if (!LOCAL_COMPUTE_STATE.reachable) {
+      if (isRemotePublicHost()) {
+        updateSyncControlsAvailability();
+        return { ok: true, remoteStaticMode: true };
+      }
       if (btn) btn.textContent = 'Offline';
       setTimeout(() => { if (btn) { btn.textContent = '↻ Refresh Live'; btn.disabled = false; } }, 1800);
-      return;
+      return { ok: false, offline: true };
     }
     const base = (LOCAL_COMPUTE_STATE.chatUrl || LOCAL_COMPUTE_CHAT_URL).replace('/api/chat', '');
     const resp = await fetch(base + '/api/sync/parcel', {
@@ -5573,6 +5645,10 @@ async function refreshFocusedPropertyLive() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ parcel: FOCUSED_PROPERTY })
     });
+    if (!resp.ok) {
+      markLocalComputeOffline();
+      return { ok: false };
+    }
     const doc = await resp.json();
     if (doc && doc.ok && doc.patch) {
       for (const [k, v] of Object.entries(doc.patch)) {
@@ -5583,9 +5659,13 @@ async function refreshFocusedPropertyLive() {
       pullSyncOverlayFromServer();
     }
   } catch (_e) {
+    markLocalComputeOffline();
   } finally {
     const b2 = document.getElementById('cardRefreshBtn');
-    if (b2) { b2.disabled = false; b2.textContent = '↻ Refresh Live'; }
+    if (b2 && !(isRemotePublicHost() && !LOCAL_COMPUTE_STATE.reachable)) {
+      b2.disabled = false;
+      b2.textContent = '↻ Refresh Live';
+    }
   }
 }
 
@@ -5773,14 +5853,41 @@ async function handleCsvFiles(files) {
 
 function exportFilteredCsv(filename) {
   markTurnEngaged('export_csv');
-  const rows = FILTERED.length ? FILTERED : DATA;
-  const cols = ['street','city','county','state','zip','apn','owner_name','property_type','units','ownership_years','est_equity_pct','absentee_owner','tax_status','est_market_value','est_arv','mao_70','sqft','lot_sqft','year_built','permit_count','max_permit_val','hud_rent_mo','gross_yield_pct','mailing_address','portfolio_count'];
+  const rows = Array.isArray(FILTERED) ? FILTERED : [];
+  const cols = [
+    'street','city','county','state','zip','apn','address',
+    'property_type','units','use_desc','beds','baths','sqft','lot_sqft','year_built','effective_year',
+    'condition_label','mls_status','last_sale_date','ownership_years',
+    'owner_name','owner_type','mailing_address','absentee_owner','portfolio_count',
+    'assessed_value','est_market_value','est_arv','est_rehab','mao_70','est_equity_pct','hud_rent_mo','gross_yield_pct',
+    'tax_status','has_lien','lien_details','foreclosure_factor','distress',
+    'permit_count','max_permit_val','latest_permit_date','latest_permit_scope',
+    'fire_hazard_zone','adu_sb9_flag'
+  ];
+  const cellVal = (r, c) => {
+    if (c === 'property_type') return humanType(r);
+    if (c === 'use_desc') return r.use_desc_clean || String(r.use_desc || '').replace(/_/g, ' ');
+    if (c === 'owner_type') return rowOwnerType(r);
+    if (c === 'last_sale_date') return rowLastSaleDate(r);
+    if (c === 'fire_hazard_zone') return humanFire(r);
+    if (c === 'adu_sb9_flag') { const a = humanAdu(r); return a === '—' ? '' : a; }
+    if (c === 'distress') return humanDistressList(r).join('; ');
+    return r[c] ?? '';
+  };
   const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const csv = [cols.join(','), ...rows.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const csv = '\uFEFF' + [cols.join(','), ...rows.map(r => cols.map(c => esc(cellVal(r, c))).join(','))].join('\n');
+  const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.href = blobUrl;
   a.download = filename;
+  if (typeof document !== 'undefined' && document.body && typeof document.body.appendChild === 'function') {
+    document.body.appendChild(a);
+  }
   a.click();
+  if (typeof a.remove === 'function') a.remove();
+  setTimeout(() => {
+    if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(blobUrl);
+  }, 250);
 }
 
 function showHealBanner(entry) {
@@ -5912,6 +6019,13 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
   updateComputeIndicator();
   bootstrapParcelDataset();
   probeLocalCompute().then(() => { pullWorkspaceStateFromServer(); pullSyncOverlayFromServer(); });
+  window.addEventListener('focus', () => {
+    if (!isRemotePublicHost() && COMPUTE_CFG.mode === 'local_auto' && !LOCAL_COMPUTE_STATE.reachable) {
+      probeLocalCompute(1200).then((st) => {
+        if (st && st.reachable) { pullWorkspaceStateFromServer(); pullSyncOverlayFromServer(); }
+      });
+    }
+  });
 }
 </script>
 </body>
