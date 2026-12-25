@@ -13,6 +13,7 @@
 
 
 
+
 /* ==========================================================================
    NickLab Dashboard UI Kit — nicklab_ui_kit.css (v1.1 — CUST-02 APCA + PERF-06 Pointer-Scoped Density)
    Zero-Backend, Offline-First, Cross-Device Responsive + 3 Themes + 3 Densities
@@ -761,6 +762,7 @@ body {
 
 
 
+
   :root, [data-theme="midnight"] {
     --row-selected: rgba(56, 189, 248, 0.16);
     --pill-active-bg: rgba(56, 189, 248, 0.18);
@@ -920,8 +922,8 @@ body {
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 230px;
-    max-width: 310px;
+    min-width: 245px;
+    max-width: 330px;
     flex: 1;
   }
   .omnibox-input {
@@ -947,6 +949,96 @@ body {
     display: none;
   }
   .omnibox-clear.visible { display: block; }
+
+  .picker-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    z-index: 75;
+    width: min(430px, calc(100vw - 28px));
+    max-height: 370px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px;
+    box-shadow: var(--shadow);
+  }
+  .picker-menu.open { display: block; }
+  .picker-sec-hdr {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    padding: 4px 7px 3px;
+  }
+  .picker-opt {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 6px 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--text);
+    font-size: 12px;
+  }
+  .picker-opt:hover, .picker-opt.active-opt {
+    background: var(--surface-hover);
+    border-color: var(--accent);
+  }
+  .picker-opt-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .picker-kind {
+    font-size: 9.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .picker-lbl {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .picker-meta {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .picker-notice {
+    padding: 8px 9px;
+    border-radius: 7px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .picker-notice strong { color: var(--accent); }
+  .picker-route-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+  }
 
   /* 6 Rewound Strategy Lenses */
   .lens-strip {
@@ -1556,10 +1648,11 @@ body {
   <!-- SINGLE STREAMLINED 5-CLUSTER COMMAND BAR (100% REACHABILITY ACROSS 76,152 REWOUND END-STATES) -->
   <div class="command-bar" id="commandBar">
     <div class="cmd-left">
-      <!-- 1. Unified Omnibox -->
-      <div class="omnibox-wrap">
-        <input type="text" class="omnibox-input" id="qSearch" placeholder="Search City, ZIP, Street, APN, Owner... (/)" autocomplete="off">
-        <button type="button" class="omnibox-clear" id="qClearBtn" onclick="clearOmnibox()" aria-label="Clear search">&times;</button>
+      <!-- 1. Closed-Set Location & Parcel Picker (Zero Free-Text Table Mutation) -->
+      <div class="omnibox-wrap" id="pickerWrap">
+        <input type="text" class="omnibox-input" id="qSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pickerMenu" placeholder="Pick City, ZIP, APN, Address, Owner... (/)" autocomplete="off">
+        <button type="button" class="omnibox-clear" id="qClearBtn" onclick="clearOmnibox()" aria-label="Clear lookup input">&times;</button>
+        <div class="picker-menu" id="pickerMenu" role="listbox" aria-label="On-Roll Locations, Portfolios, and Parcels"></div>
       </div>
 
       <!-- 2. Multi-County Scope -->
@@ -1814,6 +1907,7 @@ body {
 </div>
 
 <script>
+
 
 
 
@@ -2273,10 +2367,11 @@ body {
 
 
 
+
 </script>
 <script>
 
-const HUB_BUILD_STAMP = "v9.0-streamlined-workstation-20261225";
+const HUB_BUILD_STAMP = "v9.1-closed-picker-workstation-20261225";
 const SIDECAR_BUNDLE_SRC = "./socal_v8_data_bundle.js";
 const TRIAGE_STORAGE_KEY = "socal_hub_triage_v9";
 const UW_STORAGE_KEY = "socal_hub_uw_params_v9";
@@ -2343,7 +2438,9 @@ let ACTIVE_LENS = 'all';
 let PORTFOLIO_DRILL_KEY = ''; // connected sponsor cluster ID (_portfolio_id) when viewing a landlord's full holdings
 let PORTFOLIO_DRILL_LABEL = '';
 let _PRE_PORTFOLIO_STATE = null;
-let SUBMARKET_DRILL = null; // { type: 'city'|'zip', city: '', county: '', zip: '', label: '' }
+let PARCEL_DRILL_KEY = ''; // propKey(r) when user picks a specific APN/Street parcel from the closed-set picker
+let PARCEL_DRILL_LABEL = '';
+let SUBMARKET_DRILL = null; // { type: 'city'|'zip'|'corridor', city: '', county: '', zip: '', corridor: '', label: '' }
 let BENCHMARK_GROUP = 'county';
 let SORT_COL = '';
 let SORT_DIR = -1;
@@ -2697,10 +2794,11 @@ function readUiFilterState() {
     ? Array.from(document.querySelectorAll('.dyn-dist-cb:checked')).map(c => c.value)
     : [];
   return {
-    q: getVal('qSearch').toLowerCase(),
+    q: '', // Closed-set bottleneck: raw unchosen input text NEVER mutates or zeroes out the report table
     counties: SELECTED_COUNTIES.size > 0 && SELECTED_COUNTIES.size < ALL_COUNTIES.length ? Array.from(SELECTED_COUNTIES) : [],
     lens: ACTIVE_LENS,
     portfolioKey: PORTFOLIO_DRILL_KEY,
+    parcelKey: PARCEL_DRILL_KEY,
     submarketDrill: SUBMARKET_DRILL,
     propertyType: getVal('fPropType'),
     ownerType: getVal('fOwnerType'),
@@ -2730,7 +2828,19 @@ function readUiFilterState() {
 
 let _PROGRAMMATIC_FILTER = null;
 
+function extractStreetCorridor(streetVal) {
+  let s = normAddr(streetVal || '');
+  if (!s) return '';
+  if (/^(?:UNASSIGNED|SITUS|APN|UNKNOWN|NONE)/.test(s)) return '';
+  s = s.replace(/^\d+[A-Z0-9]*\s+/, '');
+  s = s.replace(/\s+(?:APT|UNIT|STE|SUITE|BLDG|FL|RM|LOT|SPC)\s*[A-Z0-9]*$/, '');
+  return s.length >= 4 && /[A-Z]{2}/.test(s) ? s : '';
+}
+
 function rowMatchesSpec(r, f, dm) {
+  if (f.parcelKey) {
+    return (r._pk || propKey(r)) === f.parcelKey;
+  }
   if (f.portfolioKey) {
     return landlordEntityKey(r) === f.portfolioKey;
   }
@@ -2740,6 +2850,10 @@ function rowMatchesSpec(r, f, dm) {
       if (f.submarketDrill.county && String(r.county || '').toLowerCase() !== String(f.submarketDrill.county || '').toLowerCase()) return false;
     } else if (f.submarketDrill.type === 'zip') {
       if (String(r.zip || '').slice(0, 5) !== String(f.submarketDrill.zip || '').slice(0, 5)) return false;
+    } else if (f.submarketDrill.type === 'corridor') {
+      if ((r._corridor || extractStreetCorridor(r.street)) !== f.submarketDrill.corridor) return false;
+      if (f.submarketDrill.city && String(r.city || '').toLowerCase() !== String(f.submarketDrill.city || '').toLowerCase()) return false;
+      if (f.submarketDrill.county && String(r.county || '').toLowerCase() !== String(f.submarketDrill.county || '').toLowerCase()) return false;
     }
   }
   if (f.counties && f.counties.length) {
@@ -2836,7 +2950,7 @@ function countActiveFineFilters(f) {
 function diagnoseFilterFunnel(spec, sourceRows) {
   const rowsIn = Array.isArray(sourceRows) ? sourceRows : DATA;
   const f = Object.assign({
-    q: '', counties: [], lens: 'all', portfolioKey: '', submarketDrill: null, propertyType: '', ownerType: '',
+    q: '', counties: [], lens: 'all', portfolioKey: '', parcelKey: '', submarketDrill: null, propertyType: '', ownerType: '',
     minBeds: 0, minSqft: 0, minLot: 0, minMarket: 0, maxMarket: 0, maxPpsf: 0,
     minYear: 0, maxYear: 0, minTenure: 0, minEquity: 0, condition: '', mlsStatus: '',
     minNetCap: NaN, triageStatus: '', absenteeOnly: false, belowMedianOnly: false,
@@ -2887,6 +3001,7 @@ function closePopovers() {
     const el = document.getElementById(id);
     if (el && el.open) el.open = false;
   });
+  closePickerMenu();
 }
 
 function toggleDrawer(drawerId, btnId) {
@@ -2966,12 +3081,589 @@ function clearSubmarketDrill() {
   render();
 }
 
-function clearOmnibox() {
-  if (typeof document === 'undefined') return;
-  const inp = document.getElementById('qSearch');
-  if (inp) inp.value = '';
+function clearParcelDrill() {
+  PARCEL_DRILL_KEY = '';
+  PARCEL_DRILL_LABEL = '';
   PAGE = 1;
   render();
+}
+
+/* =========================================================================
+   CLOSED-SET LOCATION & PARCEL PICKER (Zero Free-Text Validity Leak)
+   ========================================================================= */
+
+const COUNTY_ALIASES = {
+  'OC': ['Orange'],
+  'ORANGE COUNTY': ['Orange'],
+  'LA': ['Los Angeles'],
+  'LOS ANGELES COUNTY': ['Los Angeles'],
+  'SD': ['San Diego'],
+  'SAN DIEGO COUNTY': ['San Diego'],
+  'SLO': ['San Luis Obispo'],
+  'SAN LUIS': ['San Luis Obispo'],
+  'SB': ['San Bernardino'],
+  'VC': ['Ventura'],
+  'VENTURA COUNTY': ['Ventura'],
+  'SJ': ['San Joaquin'],
+  'IE': ['Riverside', 'San Bernardino'],
+  'INLAND EMPIRE': ['Riverside', 'San Bernardino']
+};
+
+const QUERY_PROSE_WORDS = new Set([
+  'UNDER','OVER','BELOW','ABOVE','LESS','MORE','THAN','MIN','MAX','BETWEEN',
+  'DUPLEX','DUPLEXES','TRIPLEX','TRIPLEXES','FOURPLEX','FOURPLEXES','MULTIFAMILY','MULTI','SFR',
+  'BED','BEDS','BEDROOM','BEDROOMS','BATH','BATHS','SQFT','LOT','ACRE','ACRES','ADU','SB9',
+  'CAP','YIELD','CASH','CASHFLOW','COC','DSCR','EQUITY','MAO','ARV','PPSF',
+  'FIXER','FIXERS','RENO','REHAB','VALUEADD','TIRED','ABSENTEE','LIEN','LIENS','PERMIT','PERMITS',
+  'TAX','DELINQUENT','FORECLOSURE','PROBATE','BANKRUPTCY','DIVORCE',
+  'SHOW','FIND','LIST','PULL','GET','ME','DEALS','PROPERTIES','HOMES','HOUSES','UNITS',
+  'WITH','WITHOUT','CHEAP','BEST','HIGH','LOW','NEAR','IN','FOR','AND','OR'
+]);
+
+let PICKER_INDEX = { counties: [], cities: [], zips: [], corridors: [], portfolios: [] };
+let _LAST_PICKER_ITEMS = [];
+let _LAST_PICKER_ROUTES = [];
+let _PICKER_ACTIVE_IDX = 0;
+
+function recomputePickerIndex() {
+  const ctyMap = new Map();
+  const cityMap = new Map();
+  const zipMap = new Map();
+  const corrMap = new Map();
+
+  for (const c of ALL_COUNTIES) ctyMap.set(c, 0);
+
+  for (let i = 0; i < DATA.length; i++) {
+    const r = DATA[i];
+    r._pk = propKey(r);
+    r._normStreet = normAddr(r.street || r.address || '');
+    r._normApn = normApn(r.apn || '');
+    r._normOwner = normOwner(r.owner_name || '');
+    r._corridor = extractStreetCorridor(r.street || '');
+
+    if (r.county) ctyMap.set(r.county, (ctyMap.get(r.county) || 0) + 1);
+
+    if (r.city) {
+      const ck = r.city.toLowerCase() + '|' + String(r.county || '').toLowerCase();
+      let ce = cityMap.get(ck);
+      if (!ce) {
+        ce = {
+          kind: 'city',
+          city: r.city,
+          county: r.county || '',
+          normCity: normAddr(r.city),
+          normFull: normAddr(r.city + ' ' + (r.county || '')),
+          count: 0,
+          label: r.county ? `${r.city} (${r.county})` : r.city
+        };
+        cityMap.set(ck, ce);
+      }
+      ce.count++;
+    }
+
+    const z5 = String(r.zip || '').slice(0, 5);
+    if (/^\d{5}$/.test(z5)) {
+      let ze = zipMap.get(z5);
+      if (!ze) {
+        ze = {
+          kind: 'zip',
+          zip: z5,
+          city: r.city || '',
+          county: r.county || '',
+          count: 0,
+          label: `${z5} (${r.city || r.county || 'CA'})`
+        };
+        zipMap.set(z5, ze);
+      }
+      ze.count++;
+    }
+
+    if (r._corridor && r.city) {
+      const rk = r._corridor + '|' + r.city.toLowerCase() + '|' + String(r.county || '').toLowerCase();
+      let re = corrMap.get(rk);
+      if (!re) {
+        const cleanDisp = String(r.street || '').replace(/^\d+[A-Za-z0-9\-\/]*\s+/, '').replace(/\s+(?:#|APT|UNIT|STE|SUITE)\b.*$/i, '').trim() || r._corridor;
+        re = {
+          kind: 'corridor',
+          corridor: r._corridor,
+          city: r.city,
+          county: r.county || '',
+          normFull: normAddr(r._corridor + ' ' + r.city + ' ' + (r.county || '')),
+          count: 0,
+          label: `${cleanDisp}, ${r.city}`
+        };
+        corrMap.set(rk, re);
+      }
+      re.count++;
+    }
+  }
+
+  const counties = Array.from(ctyMap.entries())
+    .filter(([, cnt]) => cnt > 0)
+    .map(([c, cnt]) => ({
+      kind: 'county',
+      county: c,
+      normCounty: normAddr(c),
+      count: cnt,
+      label: `${c} County`
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const cities = Array.from(cityMap.values()).sort((a, b) => b.count - a.count);
+  const zips = Array.from(zipMap.values()).sort((a, b) => b.count - a.count);
+  const corridors = Array.from(corrMap.values()).filter(x => x.count >= 2).sort((a, b) => b.count - a.count);
+  const portfolios = PORTFOLIO.map(p => ({
+    kind: 'portfolio',
+    portfolioId: p.portfolio_id,
+    label: p.landlord_label,
+    normLabel: normAddr(p.landlord_label),
+    count: p.property_count
+  }));
+
+  PICKER_INDEX = { counties, cities, zips, corridors, portfolios };
+}
+
+function boundedEditDist(a, b, maxD) {
+  if (Math.abs(a.length - b.length) > maxD) return maxD + 1;
+  const dp = new Array(b.length + 1);
+  for (let j = 0; j <= b.length; j++) dp[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    let rowMin = dp[0];
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = dp[j];
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + cost);
+      prev = tmp;
+      if (dp[j] < rowMin) rowMin = dp[j];
+    }
+    if (rowMin > maxD) return maxD + 1;
+  }
+  return dp[b.length];
+}
+
+function allTokensIn(tokens, targetNorm) {
+  if (!targetNorm) return false;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!targetNorm.includes(tokens[i])) return false;
+  }
+  return true;
+}
+
+function detectTraitOrProseIntent(rawStr, tokens) {
+  const raw = String(rawStr || '');
+  const hasMathOrUnit = /[$%<>]|(?:\b\d+\s*(?:k|m|bd|br|bed|beds|ba|bath|baths|sf|sqft|yr|yrs|unit|units)\b)/i.test(raw);
+  const hitWords = tokens.filter(t => QUERY_PROSE_WORDS.has(t));
+  const isProse = hasMathOrUnit || hitWords.length > 0;
+  const routes = [];
+  const u = raw.toUpperCase();
+  if (/\b(?:DUPLEX|DUPLEXES|TRIPLEX|FOURPLEX|MULTI|MULTIFAMILY|2\s*4\s*UNIT|UNITS)\b/.test(u)) {
+    routes.push({ action: 'lens', value: 'multifamily', label: 'Switch Lens -> 2–4 Unit' });
+  }
+  if (/\b(?:TIRED|ABSENTEE|EQUITY|HOLD)\b/.test(u)) {
+    routes.push({ action: 'lens', value: 'tired_sellers', label: 'Switch Lens -> Tired Sellers' });
+  }
+  if (/\b(?:FIXER|FIXERS|RENO|REHAB|LIEN|LIENS|TAX|DELINQUENT|PERMIT|PERMITS|FORECLOSURE|PROBATE)\b/.test(u)) {
+    routes.push({ action: 'lens', value: 'value_add', label: 'Switch Lens -> Value-Add & Liens' });
+  }
+  if (/\b(?:ADU|SB9|10K|LOT)\b/.test(u)) {
+    routes.push({ action: 'lens', value: 'adu_infill', label: 'Switch Lens -> ADU / 10k+ Lot' });
+  }
+  if (hasMathOrUnit || /\b(?:BED|BEDS|BD|BR|BATH|SQFT|UNDER|OVER|BELOW|ABOVE|MIN|MAX|PRICE|LLC|TRUST|CORP)\b/.test(u)) {
+    routes.push({ action: 'drawer', value: 'filtersDrawer', btn: 'filtersToggleBtn', label: 'Open Filters ▾' });
+  }
+  if (/\b(?:CAP|YIELD|CASH|CASHFLOW|COC|DSCR|ARV|MAO|PROP\s*13|COMP|COMPS)\b/.test(u)) {
+    routes.push({ action: 'drawer', value: 'uwDrawer', btn: 'uwToggleBtn', label: 'Open Underwrite & Comps ▾' });
+  }
+  if (isProse && routes.length === 0) {
+    routes.push({ action: 'drawer', value: 'filtersDrawer', btn: 'filtersToggleBtn', label: 'Open Filters ▾' });
+  }
+  return { isProse, routes };
+}
+
+function resolvePickerQuery(rawInput) {
+  const raw = String(rawInput ?? '').trim();
+  if (!raw) {
+    const quick = [
+      ...PICKER_INDEX.counties.slice(0, 5),
+      ...PICKER_INDEX.cities.slice(0, 5)
+    ];
+    return { empty: true, raw: '', items: quick, fuzzy: [], extractedLocations: [], isTraitOrQueryProse: false, routeActions: [] };
+  }
+
+  const qNorm = normAddr(raw);
+  const qApn = normApn(raw);
+  const tokens = qNorm.split(' ').filter(Boolean);
+  const items = [];
+  const seenKeys = new Set();
+  const pushUniq = (key, obj) => { if (!seenKeys.has(key)) { seenKeys.add(key); items.push(obj); } };
+
+  // 1. County & Domain Shorthand Alias matches ('OC', 'SLO', 'LA', 'SD', 'IE', etc.)
+  if (COUNTY_ALIASES[qNorm]) {
+    for (const cName of COUNTY_ALIASES[qNorm]) {
+      const hit = PICKER_INDEX.counties.find(c => c.county === cName);
+      if (hit) pushUniq('cty:' + hit.county, hit);
+    }
+  }
+  for (const c of PICKER_INDEX.counties) {
+    if (c.normCounty.startsWith(qNorm) || allTokensIn(tokens, c.normCounty + ' COUNTY')) {
+      pushUniq('cty:' + c.county, c);
+    }
+  }
+
+  // 2. 5-Digit ZIP matches
+  if (/^\d{2,5}$/.test(qNorm)) {
+    for (const z of PICKER_INDEX.zips) {
+      if (z.zip.startsWith(qNorm)) {
+        pushUniq('zip:' + z.zip, z);
+        if (items.length >= 14) break;
+      }
+    }
+  }
+
+  // 3. City matches (all 398 cities on roll)
+  const cityStarts = [], cityContains = [];
+  for (const ct of PICKER_INDEX.cities) {
+    if (ct.normCity === qNorm || ct.normCity.startsWith(qNorm)) cityStarts.push(ct);
+    else if (tokens.length > 0 && allTokensIn(tokens, ct.normFull)) cityContains.push(ct);
+  }
+  for (const ct of cityStarts.slice(0, 6)) pushUniq('city:' + ct.city + '|' + ct.county, ct);
+  for (const ct of cityContains.slice(0, 4)) pushUniq('city:' + ct.city + '|' + ct.county, ct);
+
+  // 4. Multi-Parcel Portfolio / Sponsor matches
+  if (qNorm.length >= 2) {
+    let pAdded = 0;
+    for (const pf of PICKER_INDEX.portfolios) {
+      if (pf.normLabel.startsWith(qNorm) || (tokens.length > 0 && allTokensIn(tokens, pf.normLabel))) {
+        pushUniq('pf:' + pf.portfolioId, pf);
+        if (++pAdded >= 5) break;
+      }
+    }
+  }
+
+  // 5. Street Corridor matches (2+ properties on same street)
+  if (qNorm.length >= 3 && !/^\d/.test(qNorm)) {
+    let cAdded = 0;
+    for (const cr of PICKER_INDEX.corridors) {
+      if (cr.corridor.startsWith(qNorm) || allTokensIn(tokens, cr.normFull)) {
+        pushUniq('corr:' + cr.corridor + '|' + cr.city, cr);
+        if (++cAdded >= 4) break;
+      }
+    }
+  }
+
+  // 6. Specific Parcel matches (Punctuation-normalized Street Address, APN, or Single-Parcel Owner)
+  if (qNorm.length >= 3 || qApn.length >= 4) {
+    const exactParcels = [], partialParcels = [];
+    const looksApn = /\d{3}/.test(qApn);
+    for (let i = 0; i < DATA.length; i++) {
+      const r = DATA[i];
+      if (looksApn && r._normApn && (r._normApn === qApn || r._normApn.startsWith(qApn))) {
+        exactParcels.push(r);
+      } else if (tokens.length > 0 && r._normStreet && (r._normStreet.startsWith(qNorm) || allTokensIn(tokens, r._normStreet + ' ' + normAddr(r.city || '') + ' ' + (r.zip || '')))) {
+        partialParcels.push(r);
+      } else if (tokens.length > 0 && r._normOwner && Number(r.portfolio_count || 1) === 1 && allTokensIn(tokens, r._normOwner)) {
+        partialParcels.push(r);
+      }
+      if (exactParcels.length >= 6 && partialParcels.length >= 6) break;
+    }
+    for (const r of [...exactParcels, ...partialParcels].slice(0, 7)) {
+      const pk = r._pk || propKey(r);
+      const shortLabel = `${r.street || r.address}${r.city ? ', ' + r.city : ''}`;
+      pushUniq('parcel:' + pk, {
+        kind: 'parcel',
+        propKey: pk,
+        shortLabel,
+        apn: r.apn || '—',
+        county: r.county || '',
+        estValue: r.est_market_value || 0,
+        record: r,
+        label: `${shortLabel} (APN ${r.apn || '—'})`
+      });
+    }
+  }
+
+  if (items.length > 0) {
+    return {
+      empty: false,
+      raw,
+      items: items.slice(0, 16),
+      fuzzy: [],
+      extractedLocations: [],
+      isTraitOrQueryProse: false,
+      routeActions: []
+    };
+  }
+
+  // Zero exact entity matches -> Check (A) Trait/Conversational prose + embedded real location tokens, and (B) Typo recovery
+  const proseInfo = detectTraitOrProseIntent(raw, tokens);
+  const extractedLocations = [];
+  const exSeen = new Set();
+  const addEx = (k, item) => { if (!exSeen.has(k)) { exSeen.add(k); extractedLocations.push(item); } };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const tk = tokens[i];
+    const bi = i + 1 < tokens.length ? (tk + ' ' + tokens[i + 1]) : '';
+    if (bi && COUNTY_ALIASES[bi]) {
+      for (const cn of COUNTY_ALIASES[bi]) {
+        const hit = PICKER_INDEX.counties.find(c => c.county === cn);
+        if (hit) addEx('cty:' + hit.county, hit);
+      }
+    }
+    if (COUNTY_ALIASES[tk]) {
+      for (const cn of COUNTY_ALIASES[tk]) {
+        const hit = PICKER_INDEX.counties.find(c => c.county === cn);
+        if (hit) addEx('cty:' + hit.county, hit);
+      }
+    }
+    if (/^\d{5}$/.test(tk)) {
+      const zHit = PICKER_INDEX.zips.find(z => z.zip === tk);
+      if (zHit) addEx('zip:' + zHit.zip, zHit);
+    }
+    if (tk.length >= 4 && !QUERY_PROSE_WORDS.has(tk)) {
+      for (const c of PICKER_INDEX.counties) {
+        if (c.normCounty === tk || (bi && c.normCounty === bi)) addEx('cty:' + c.county, c);
+      }
+      for (const ct of PICKER_INDEX.cities) {
+        if (ct.normCity === tk || (bi && ct.normCity === bi)) {
+          addEx('city:' + ct.city + '|' + ct.county, ct);
+          if (extractedLocations.length >= 5) break;
+        }
+      }
+    }
+  }
+
+  // Typo recovery (1-2 edit distance against Counties & Cities) — suggested explicitly, never silently guessed
+  const fuzzy = [];
+  if (qNorm.length >= 4 && tokens.length <= 3) {
+    const maxD = qNorm.length >= 6 ? 2 : 1;
+    const scored = [];
+    for (const c of PICKER_INDEX.counties) {
+      const d = boundedEditDist(qNorm, c.normCounty, maxD);
+      if (d <= maxD) scored.push({ d, item: c });
+    }
+    for (const ct of PICKER_INDEX.cities) {
+      const d = boundedEditDist(qNorm, ct.normCity, maxD);
+      if (d <= maxD) scored.push({ d, item: ct });
+    }
+    scored.sort((a, b) => a.d - b.d || b.item.count - a.item.count);
+    const fSeen = new Set();
+    for (const s of scored) {
+      const fk = s.item.kind + ':' + s.item.label;
+      if (!fSeen.has(fk)) {
+        fSeen.add(fk);
+        fuzzy.push(s.item);
+        if (fuzzy.length >= 5) break;
+      }
+    }
+  }
+
+  return {
+    empty: false,
+    raw,
+    items: [],
+    fuzzy,
+    extractedLocations,
+    isTraitOrQueryProse: proseInfo.isProse,
+    routeActions: proseInfo.routes
+  };
+}
+
+function selectPickerCandidate(item) {
+  if (!item || typeof item !== 'object') return false;
+  if (item.kind === 'county') {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = null;
+    SELECTED_COUNTIES.clear();
+    SELECTED_COUNTIES.add(item.county);
+    syncCountyCheckboxes();
+  } else if (item.kind === 'city') {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = { type: 'city', city: item.city, county: item.county || '', zip: '', corridor: '', label: item.label };
+  } else if (item.kind === 'zip') {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = { type: 'zip', city: item.city || '', county: item.county || '', zip: item.zip, corridor: '', label: item.label };
+  } else if (item.kind === 'corridor') {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = { type: 'corridor', city: item.city || '', county: item.county || '', zip: '', corridor: item.corridor, label: item.label };
+  } else if (item.kind === 'portfolio') {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    clearOmniboxInputOnly();
+    closePickerMenu();
+    drillOwnerPortfolio(item.portfolioId, item.label);
+    return true;
+  } else if (item.kind === 'parcel') {
+    PARCEL_DRILL_KEY = item.propKey;
+    PARCEL_DRILL_LABEL = item.shortLabel || item.label;
+    if (item.record) FOCUSED_PROPERTY = item.record;
+    clearOmniboxInputOnly();
+    closePickerMenu();
+    PAGE = 1;
+    renderPropertyCard();
+    render();
+    return true;
+  } else {
+    return false;
+  }
+  clearOmniboxInputOnly();
+  closePickerMenu();
+  PAGE = 1;
+  render();
+  return true;
+}
+
+function selectPickerIdx(idx) {
+  const item = _LAST_PICKER_ITEMS[idx];
+  if (item) selectPickerCandidate(item);
+}
+
+function triggerPickerRouteIdx(idx) {
+  const rt = _LAST_PICKER_ROUTES[idx];
+  if (!rt) return;
+  clearOmniboxInputOnly();
+  closePickerMenu();
+  if (rt.action === 'lens') {
+    setStrategyLens(rt.value);
+  } else if (rt.action === 'drawer') {
+    const d = typeof document !== 'undefined' ? document.getElementById(rt.value) : null;
+    if (d && !d.classList.contains('open')) toggleDrawer(rt.value, rt.btn);
+  }
+}
+
+function clearOmniboxInputOnly() {
+  if (typeof document === 'undefined') return;
+  const inp = document.getElementById('qSearch');
+  const clr = document.getElementById('qClearBtn');
+  if (inp) inp.value = '';
+  if (clr) clr.classList.remove('visible');
+}
+
+function closePickerMenu() {
+  if (typeof document === 'undefined') return;
+  const menu = document.getElementById('pickerMenu');
+  const inp = document.getElementById('qSearch');
+  if (menu) menu.classList.remove('open');
+  if (inp) inp.setAttribute('aria-expanded', 'false');
+}
+
+function clearOmnibox() {
+  clearOmniboxInputOnly();
+  closePickerMenu();
+}
+
+function renderPickerMenu() {
+  if (typeof document === 'undefined') return;
+  const inp = document.getElementById('qSearch');
+  const menu = document.getElementById('pickerMenu');
+  const clr = document.getElementById('qClearBtn');
+  if (!inp || !menu) return;
+
+  const raw = inp.value || '';
+  if (clr) clr.classList.toggle('visible', raw.length > 0);
+  const res = resolvePickerQuery(raw);
+  const esc = NickLabUIKit.escapeHtml;
+
+  const kindBadge = k => {
+    if (k === 'county') return 'County';
+    if (k === 'city') return 'City';
+    if (k === 'zip') return 'ZIP';
+    if (k === 'corridor') return 'Street';
+    if (k === 'portfolio') return 'Portfolio';
+    return 'Parcel';
+  };
+  const metaRight = it => {
+    if (it.kind === 'parcel') return it.estValue > 0 ? `${fmtMoney(it.estValue)} · Tear-Sheet` : 'Open Tear-Sheet';
+    return `${(it.count || 0).toLocaleString()} props`;
+  };
+
+  if (res.items.length > 0) {
+    _LAST_PICKER_ITEMS = res.items;
+    _LAST_PICKER_ROUTES = [];
+    if (_PICKER_ACTIVE_IDX >= _LAST_PICKER_ITEMS.length) _PICKER_ACTIVE_IDX = 0;
+    const hdr = res.empty
+      ? `<div class="picker-sec-hdr">Select a Location, Portfolio, or type an APN / Street Address</div>`
+      : `<div class="picker-sec-hdr">Verified On-Roll Matches (Click or press Enter to scope)</div>`;
+    menu.innerHTML = hdr + _LAST_PICKER_ITEMS.map((it, idx) => `
+      <button type="button" role="option" class="picker-opt ${idx === _PICKER_ACTIVE_IDX ? 'active-opt' : ''}" onmousedown="event.preventDefault();selectPickerIdx(${idx})">
+        <span class="picker-opt-main">
+          <span class="picker-kind">${kindBadge(it.kind)}</span>
+          <span class="picker-lbl">${esc(it.label)}</span>
+        </span>
+        <span class="picker-meta">${esc(metaRight(it))}</span>
+      </button>`).join('');
+    menu.classList.add('open');
+    inp.setAttribute('aria-expanded', 'true');
+    return;
+  }
+
+  // Zero direct entity hits: keep active report table untouched and show honest boundary / fuzzy suggestions
+  const selectable = [...res.extractedLocations, ...res.fuzzy];
+  _LAST_PICKER_ITEMS = selectable;
+  _LAST_PICKER_ROUTES = res.routeActions || [];
+  _PICKER_ACTIVE_IDX = -1; // Require deliberate choice when input was prose or a typo (zero silent guessing!)
+
+  let html = '';
+  if (res.isTraitOrQueryProse) {
+    html += `<div class="picker-notice">
+      <strong>Closed-Set Location &amp; Record Picker</strong><br>
+      This box only selects real <strong>Counties, Cities, ZIPs, Portfolios, or APNs/Addresses</strong> (your current table was kept intact rather than wiped to 0). Use the Strategy Pills, <strong>Filters &#x25BE;</strong>, or <strong>Underwrite &amp; Comps &#x25BE;</strong> for traits, price, and yield:
+      ${_LAST_PICKER_ROUTES.length ? `<div class="picker-route-row">${_LAST_PICKER_ROUTES.map((rt, rIdx) => `<button type="button" class="btn sec sm" onmousedown="event.preventDefault();triggerPickerRouteIdx(${rIdx})">${esc(rt.label)}</button>`).join('')}</div>` : ''}
+    </div>`;
+  } else {
+    html += `<div class="picker-notice">
+      No County, City, ZIP, Portfolio, or APN/Address on the 10-county roll matches <strong>&ldquo;${esc(res.raw)}&rdquo;</strong>. (Active table kept intact.)
+    </div>`;
+  }
+
+  if (selectable.length > 0) {
+    html += `<div class="picker-sec-hdr">${res.extractedLocations.length ? 'Locations Mentioned in Input (Click to Scope)' : 'Closest On-Roll Locations (Click to Confirm)'}</div>`;
+    html += selectable.map((it, idx) => `
+      <button type="button" role="option" class="picker-opt" onmousedown="event.preventDefault();selectPickerIdx(${idx})">
+        <span class="picker-opt-main">
+          <span class="picker-kind">${kindBadge(it.kind)}</span>
+          <span class="picker-lbl">${esc(it.label)}</span>
+        </span>
+        <span class="picker-meta">${esc(metaRight(it))}</span>
+      </button>`).join('');
+  }
+
+  menu.innerHTML = html;
+  menu.classList.add('open');
+  inp.setAttribute('aria-expanded', 'true');
+}
+
+function onPickerKeyDown(e) {
+  const menu = typeof document !== 'undefined' ? document.getElementById('pickerMenu') : null;
+  const isOpen = menu && menu.classList.contains('open');
+  if (e.key === 'ArrowDown') {
+    if (!isOpen) renderPickerMenu();
+    if (_LAST_PICKER_ITEMS.length > 0) {
+      e.preventDefault();
+      _PICKER_ACTIVE_IDX = (_PICKER_ACTIVE_IDX + 1) % _LAST_PICKER_ITEMS.length;
+      renderPickerMenu();
+    }
+  } else if (e.key === 'ArrowUp') {
+    if (isOpen && _LAST_PICKER_ITEMS.length > 0) {
+      e.preventDefault();
+      _PICKER_ACTIVE_IDX = (_PICKER_ACTIVE_IDX <= 0 ? _LAST_PICKER_ITEMS.length - 1 : _PICKER_ACTIVE_IDX - 1);
+      renderPickerMenu();
+    }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (!isOpen) renderPickerMenu();
+    if (_PICKER_ACTIVE_IDX >= 0 && _LAST_PICKER_ITEMS[_PICKER_ACTIVE_IDX]) {
+      selectPickerCandidate(_LAST_PICKER_ITEMS[_PICKER_ACTIVE_IDX]);
+    }
+    // When _PICKER_ACTIVE_IDX === -1 (prose / typo / unmatched), Enter deliberately does NOT wipe or mutate the table!
+  } else if (e.key === 'Escape') {
+    closePickerMenu();
+  }
 }
 
 function selectCountyPreset(mode) {
@@ -3104,6 +3796,7 @@ function applyFilters(spec) {
     }
     ACTIVE_LENS = s.lens || 'all';
     PORTFOLIO_DRILL_KEY = s.portfolioKey || '';
+    PARCEL_DRILL_KEY = s.parcelKey || '';
     SUBMARKET_DRILL = s.submarketDrill || null;
     const diag = diagnoseFilterFunnel(_PROGRAMMATIC_FILTER, DATA);
     FILTERED = diag.matchedRows;
@@ -3120,6 +3813,8 @@ function applyFilters(spec) {
   ACTIVE_LENS = s.lens || 'all';
   PORTFOLIO_DRILL_KEY = s.portfolioKey || '';
   PORTFOLIO_DRILL_LABEL = s.portfolioLabel || (PORTFOLIO_DRILL_KEY ? 'Selected Owner Portfolio' : '');
+  PARCEL_DRILL_KEY = s.parcelKey || '';
+  PARCEL_DRILL_LABEL = s.parcelLabel || (PARCEL_DRILL_KEY ? 'Selected Parcel' : '');
   SUBMARKET_DRILL = s.submarketDrill || null;
   syncCountyCheckboxes();
   const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined && v !== null && v !== '') el.value = String(v); };
@@ -3140,7 +3835,11 @@ function applyFilters(spec) {
   setVal('fMlsStatus', s.mlsStatus);
   if (Number.isFinite(s.minNetCap)) setVal('fMinNetCap', s.minNetCap);
   setVal('fTriageStatus', s.triageStatus);
-  setVal('qSearch', s.q);
+  if (s.q) {
+    // Route legacy programmatic q through closed-set entity resolver if exact entity exists
+    const pr = resolvePickerQuery(s.q);
+    if (!pr.empty && pr.items.length > 0) selectPickerCandidate(pr.items[0]);
+  }
   setChk('fAbsentee', s.absenteeOnly);
   setChk('fBelowMedian', s.belowMedianOnly);
   setChk('fHasLien', s.hasLien);
@@ -3162,11 +3861,14 @@ function resetFilters(silent) {
   ACTIVE_LENS = 'all';
   PORTFOLIO_DRILL_KEY = '';
   PORTFOLIO_DRILL_LABEL = '';
+  PARCEL_DRILL_KEY = '';
+  PARCEL_DRILL_LABEL = '';
   SUBMARKET_DRILL = null;
   if (typeof document === 'undefined') {
     FILTERED = DATA.slice();
     return;
   }
+  closePickerMenu();
   syncCountyCheckboxes();
   document.querySelectorAll('.lens-btn[data-lens]').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-lens') === 'all');
@@ -3416,9 +4118,6 @@ function renderScopeAndKpiStrip(f) {
   const titleEl = document.getElementById('docTitle');
   const scopeEl = document.getElementById('scopeBar');
   const badgeEl = document.getElementById('activeFilterBadge');
-  const qClr = document.getElementById('qClearBtn');
-  if (qClr) qClr.classList.toggle('visible', Boolean(f.q));
-
   const fineCnt = countActiveFineFilters(f);
   if (badgeEl) badgeEl.textContent = fineCnt > 0 ? `(${fineCnt})` : '';
 
@@ -3462,17 +4161,18 @@ function renderScopeAndKpiStrip(f) {
   if (scopeEl) {
     const chips = [];
     const esc = NickLabUIKit.escapeHtml;
+    if (PARCEL_DRILL_KEY) {
+      chips.push(`<span class="scope-chip">Parcel: ${esc(PARCEL_DRILL_LABEL)} <button type="button" onclick="clearParcelDrill()" title="Exit single-parcel scope">&times;</button></span>`);
+    }
     if (PORTFOLIO_DRILL_KEY) {
       chips.push(`<span class="scope-chip">Owner Portfolio: ${esc(PORTFOLIO_DRILL_LABEL)} (${FILTERED.length}) <button type="button" onclick="clearPortfolioDrill()" title="Exit portfolio view">&times;</button></span>`);
     }
     if (SUBMARKET_DRILL) {
-      chips.push(`<span class="scope-chip">${SUBMARKET_DRILL.type === 'zip' ? 'ZIP' : 'City'}: ${esc(SUBMARKET_DRILL.label)} <button type="button" onclick="clearSubmarketDrill()" title="Exit submarket scope">&times;</button></span>`);
+      const sKind = SUBMARKET_DRILL.type === 'zip' ? 'ZIP' : (SUBMARKET_DRILL.type === 'corridor' ? 'Street' : 'City');
+      chips.push(`<span class="scope-chip">${sKind}: ${esc(SUBMARKET_DRILL.label)} <button type="button" onclick="clearSubmarketDrill()" title="Exit submarket scope">&times;</button></span>`);
     }
     if (f.counties.length) {
       chips.push(`<span class="scope-chip">Counties: ${esc(f.counties.join(', '))} <button type="button" onclick="selectCountyPreset('all')" title="Clear county scope">&times;</button></span>`);
-    }
-    if (f.q) {
-      chips.push(`<span class="scope-chip">Search: &ldquo;${esc(f.q)}&rdquo; <button type="button" onclick="clearOmnibox()" title="Clear search">&times;</button></span>`);
     }
     if (fineCnt > 0) {
       chips.push(`<span class="scope-chip">${fineCnt} fine filter(s) active <button type="button" onclick="resetFilters()" title="Reset all filters">&times;</button></span>`);
@@ -3501,6 +4201,7 @@ function renderZeroMatchHtml(diag) {
       <div class="zero-diag-title">0 matching properties</div>
       ${notes.join('')}
       <div class="zero-diag-actions">
+        ${PARCEL_DRILL_KEY ? `<button type="button" class="btn sec sm" onclick="clearParcelDrill()">Exit Single-Parcel Scope</button>` : ''}
         ${PORTFOLIO_DRILL_KEY ? `<button type="button" class="btn sec sm" onclick="clearPortfolioDrill()">Exit Owner Portfolio</button>` : ''}
         ${SUBMARKET_DRILL ? `<button type="button" class="btn sec sm" onclick="clearSubmarketDrill()">Exit Submarket Scope</button>` : ''}
         ${ACTIVE_LENS !== 'all' ? `<button type="button" class="btn sec sm" onclick="setStrategyLens('all')">Switch Lens to All</button>` : ''}
@@ -4052,6 +4753,7 @@ async function handleCsvFiles(files) {
     UPLOADED_FILES.push({ name: file.name, added: fileAdded, enriched: fileEnriched });
   }
   recomputePortfolio();
+  recomputePickerIndex();
   recomputeSubmarketBenchmarks();
   buildCountyCheckList();
   buildDynamicDistressChips();
@@ -4278,6 +4980,7 @@ function hydrateInitialDataset(rawRecords, rawPortfolios) {
   FILTERED = recs.slice();
   if (DATA.length) recomputePortfolio();
   else PORTFOLIO = Array.isArray(rawPortfolios) ? rawPortfolios.slice() : [];
+  recomputePickerIndex();
   recomputeSubmarketBenchmarks();
   DATASET_LOADING = false;
   if (typeof document !== 'undefined' && document.getElementById('tbody')) {
@@ -4381,6 +5084,8 @@ if (typeof globalThis !== 'undefined') {
     deriveParcelMetrics,
     computeSubmarketBenchmarks,
     buildMarketplaceLinks,
+    resolvePickerQuery,
+    selectPickerCandidate,
     exportFilteredCsv,
     exportFilteredClickableHtml,
     exportOwnerMailMergeCsv
@@ -4393,6 +5098,8 @@ if (typeof globalThis !== 'undefined') {
     getFilteredRows: () => FILTERED,
     hydrateInitialDataset,
     applyFilter: spec => applyFilters(spec),
+    resolvePickerQuery: q => resolvePickerQuery(q),
+    selectPickerCandidate: c => selectPickerCandidate(c),
     setStrategyLens: lens => setStrategyLens(lens),
     drillOwnerPortfolio: (k, lbl) => drillOwnerPortfolio(k, lbl),
     clearPortfolioDrill: () => clearPortfolioDrill(),
@@ -4440,10 +5147,15 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
       const p = document.getElementById(id);
       if (p && p.open && !p.contains(e.target)) p.open = false;
     });
+    const pw = document.getElementById('pickerWrap');
+    if (pw && !pw.contains(e.target)) closePickerMenu();
   });
 
   document.getElementById('csvInput').addEventListener('change', e => handleCsvFiles(e.target.files));
-  document.getElementById('qSearch').addEventListener('input', () => { PAGE = 1; render(); });
+  const qEl = document.getElementById('qSearch');
+  qEl.addEventListener('focus', () => { _PICKER_ACTIVE_IDX = 0; renderPickerMenu(); });
+  qEl.addEventListener('input', () => { _PICKER_ACTIVE_IDX = 0; renderPickerMenu(); });
+  qEl.addEventListener('keydown', onPickerKeyDown);
 
   document.querySelectorAll('#filtersDrawer input, #filtersDrawer select').forEach(el => {
     const evName = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
