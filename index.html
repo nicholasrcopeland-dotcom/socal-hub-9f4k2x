@@ -14,6 +14,8 @@
 
 
 
+
+
 /* ==========================================================================
    NickLab Dashboard UI Kit — nicklab_ui_kit.css (v1.1 — CUST-02 APCA + PERF-06 Pointer-Scoped Density)
    Zero-Backend, Offline-First, Cross-Device Responsive + 3 Themes + 3 Densities
@@ -763,6 +765,8 @@ body {
 
 
 
+
+
   :root, [data-theme="midnight"] {
     --row-selected: rgba(56, 189, 248, 0.16);
     --pill-active-bg: rgba(56, 189, 248, 0.18);
@@ -868,6 +872,7 @@ body {
   button.btn:disabled { opacity: 0.45; cursor: default; }
 
   .pop-wrap { position: relative; }
+  details:not([open]) > *:not(summary) { display: none !important; }
   .pop-menu {
     position: absolute;
     top: calc(100% + 5px);
@@ -922,10 +927,116 @@ body {
     position: relative;
     display: flex;
     align-items: center;
-    min-width: 245px;
-    max-width: 330px;
-    flex: 1;
+    width: 100%;
+    margin-top: 6px;
   }
+  .loc-pop-menu {
+    width: min(460px, calc(100vw - 28px));
+    padding: 10px;
+  }
+  .loc-tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 3px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .loc-tab-btn {
+    flex: 1;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .loc-tab-btn:hover { color: var(--text); background: var(--surface-hover); }
+  .loc-tab-btn.active {
+    background: var(--pill-active-bg);
+    color: var(--accent);
+    border-color: var(--pill-active-border);
+  }
+  .band-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  .band-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .band-btn:hover { color: var(--text); border-color: var(--accent); }
+  .band-btn.active {
+    background: var(--pill-active-bg);
+    color: var(--accent);
+    border-color: var(--pill-active-border);
+  }
+  .geo-btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 6px;
+    max-height: 240px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .geo-choice-btn {
+    text-align: left;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 11.5px;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+  .geo-choice-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
+  .geo-choice-btn.active {
+    background: var(--pill-active-bg);
+    border-color: var(--pill-active-border);
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .geo-choice-lbl {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .geo-choice-cnt {
+    font-size: 10.5px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .exact-fold {
+    margin-top: 9px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border);
+  }
+  .exact-fold summary {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .exact-fold summary:hover { color: var(--accent); }
   .omnibox-input {
     width: 100%;
     min-height: 31px;
@@ -1645,30 +1756,50 @@ body {
     </div>
   </header>
 
-  <!-- SINGLE STREAMLINED 5-CLUSTER COMMAND BAR (100% REACHABILITY ACROSS 76,152 REWOUND END-STATES) -->
+  <!-- SINGLE STREAMLINED BUTTON-ONLY COMMAND BAR (ZERO FRONT-PAGE TEXT INPUTS) -->
   <div class="command-bar" id="commandBar">
     <div class="cmd-left">
-      <!-- 1. Closed-Set Location & Parcel Picker (Zero Free-Text Table Mutation) -->
-      <div class="omnibox-wrap" id="pickerWrap">
-        <input type="text" class="omnibox-input" id="qSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pickerMenu" placeholder="Pick City, ZIP, APN, Address, Owner... (/)" autocomplete="off">
-        <button type="button" class="omnibox-clear" id="qClearBtn" onclick="clearOmnibox()" aria-label="Clear lookup input">&times;</button>
-        <div class="picker-menu" id="pickerMenu" role="listbox" aria-label="On-Roll Locations, Portfolios, and Parcels"></div>
-      </div>
-
-      <!-- 2. Multi-County Scope -->
+      <!-- 1. Unified Button-Driven Location Picker (Counties · All 404 Cities · All 652 CA ZIPs + Tucked APN Fold) -->
       <details class="pop-wrap" id="countyPop">
-        <summary class="btn sec sm" id="countySummaryBtn">Counties: All 10 &#x25BE;</summary>
-        <div class="pop-menu left-align">
-          <div style="display:flex;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--border);">
-            <button type="button" class="btn sec sm" onclick="selectCountyPreset('all')">All 10</button>
-            <button type="button" class="btn sec sm" onclick="selectCountyPreset('socal6')">SoCal 6</button>
-            <button type="button" class="btn sec sm" onclick="selectCountyPreset('central4')">Central / Coast 4</button>
+        <summary class="btn sec sm" id="countySummaryBtn">Location: All 10 Counties &#x25BE;</summary>
+        <div class="pop-menu left-align loc-pop-menu">
+          <div class="loc-tabs" role="tablist" aria-label="Location Hierarchy">
+            <button type="button" class="loc-tab-btn active" data-loctab="counties" onclick="setLocationTab('counties')">Counties (10)</button>
+            <button type="button" class="loc-tab-btn" data-loctab="cities" onclick="setLocationTab('cities')">Cities</button>
+            <button type="button" class="loc-tab-btn" data-loctab="zips" onclick="setLocationTab('zips')">ZIP Codes</button>
           </div>
-          <div class="county-list" id="countyCheckList"></div>
+
+          <div id="locPaneCounties">
+            <div style="display:flex;justify-content:space-between;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--border);">
+              <button type="button" class="btn sec sm" onclick="selectCountyPreset('all')">All 10</button>
+              <button type="button" class="btn sec sm" onclick="selectCountyPreset('socal6')">SoCal 6</button>
+              <button type="button" class="btn sec sm" onclick="selectCountyPreset('central4')">Central / Coast 4</button>
+            </div>
+            <div class="county-list" id="countyCheckList"></div>
+          </div>
+
+          <div id="locPaneCities" style="display:none;">
+            <div class="band-strip" id="cityBandStrip"></div>
+            <div class="geo-btn-grid" id="cityBtnGrid"></div>
+          </div>
+
+          <div id="locPaneZips" style="display:none;">
+            <div class="band-strip" id="zipBandStrip"></div>
+            <div class="geo-btn-grid" id="zipBtnGrid"></div>
+          </div>
+
+          <details class="exact-fold" id="exactLookupFold">
+            <summary>Exact APN or Street # Lookup</summary>
+            <div class="omnibox-wrap" id="pickerWrap">
+              <input type="text" class="omnibox-input" id="qSearch" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pickerMenu" placeholder="Exact APN (e.g. 675-271-040) or Street #..." autocomplete="off">
+              <button type="button" class="omnibox-clear" id="qClearBtn" onclick="clearOmnibox()" aria-label="Clear lookup input">&times;</button>
+              <div class="picker-menu" id="pickerMenu" role="listbox" aria-label="On-Roll Parcels and Entities"></div>
+            </div>
+          </details>
         </div>
       </details>
 
-      <!-- 3. 6 Rewound Practitioner Strategy Lenses -->
+      <!-- 2. 6 Rewound Practitioner Strategy Lenses -->
       <div class="lens-strip" role="tablist" aria-label="Acquisition Strategy Lenses">
         <button type="button" class="lens-btn active" data-lens="all" onclick="setStrategyLens('all')">All</button>
         <button type="button" class="lens-btn" data-lens="tired_sellers" onclick="setStrategyLens('tired_sellers')" title="Individual &amp; Trust owners · 10+ yr hold or 55%+ equity · Absentee">Tired Sellers</button>
@@ -1836,10 +1967,11 @@ body {
 
     <div class="bench-hdr">
       <div class="bench-title">Submarket Benchmark Matrix &amp; Public GIS Roll Coverage (Click any row to scope table)</div>
-      <div style="display:flex;gap:5px;">
+      <div style="display:flex;flex-wrap:wrap;gap:5px;">
         <button type="button" class="btn sec sm" id="benchByCountyBtn" onclick="setBenchmarkGroup('county')">By County (10)</button>
         <button type="button" class="btn sec sm" id="benchByCityBtn" onclick="setBenchmarkGroup('city')">Top Cities (25)</button>
         <button type="button" class="btn sec sm" id="benchByZipBtn" onclick="setBenchmarkGroup('zip')">Top ZIPs (25)</button>
+        <button type="button" class="btn sec sm" id="benchByPortfolioBtn" onclick="setBenchmarkGroup('portfolio')">Top Portfolios (25)</button>
       </div>
     </div>
     <div class="bench-wrap">
@@ -1907,6 +2039,8 @@ body {
 </div>
 
 <script>
+
+
 
 
 
@@ -2368,10 +2502,12 @@ body {
 
 
 
+
+
 </script>
 <script>
 
-const HUB_BUILD_STAMP = "v9.1-closed-picker-workstation-20261225";
+const HUB_BUILD_STAMP = "v9.2-button-only-workstation-20261225";
 const SIDECAR_BUNDLE_SRC = "./socal_v8_data_bundle.js";
 const TRIAGE_STORAGE_KEY = "socal_hub_triage_v9";
 const UW_STORAGE_KEY = "socal_hub_uw_params_v9";
@@ -2441,6 +2577,9 @@ let _PRE_PORTFOLIO_STATE = null;
 let PARCEL_DRILL_KEY = ''; // propKey(r) when user picks a specific APN/Street parcel from the closed-set picker
 let PARCEL_DRILL_LABEL = '';
 let SUBMARKET_DRILL = null; // { type: 'city'|'zip'|'corridor', city: '', county: '', zip: '', corridor: '', label: '' }
+let LOCATION_TAB = 'counties';
+let CITY_BAND = 'top';
+let ZIP_BAND = 'top';
 let BENCHMARK_GROUP = 'county';
 let SORT_COL = '';
 let SORT_DIR = -1;
@@ -2882,15 +3021,17 @@ function rowMatchesSpec(r, f, dm) {
     if (f.condition === 'good' && !['good','good / turnkey','excellent','turnkey'].includes(cl)) return false;
   }
   if (f.mlsStatus) {
-    const ms = String(r.mls_status || '').toLowerCase();
-    if (f.mlsStatus === 'on_market' && !['on_market','on market','active','pending'].includes(ms)) return false;
-    if (f.mlsStatus === 'off_market' && !['off_market','off market','sold','expired','canceled'].includes(ms)) return false;
+    const ms = String(r.mls_status || '').trim().toLowerCase();
+    const isOnMkt = ['on_market','on market','active','pending','active under contract','contingent','coming soon','hold'].includes(ms);
+    const isOffMkt = Boolean(ms) && !isOnMkt && ms !== 'unlisted';
+    if (f.mlsStatus === 'on_market' && !isOnMkt) return false;
+    if (f.mlsStatus === 'off_market' && !isOffMkt) return false;
   }
   if (f.triageStatus && getTriage(r).status !== f.triageStatus) return false;
   if (f.absenteeOnly && !r.absentee_owner) return false;
   if (f.hasLien && !(r.has_lien || r.lien_details || (r.distress && (r.distress.liens || r.distress.tax_status_flag)))) return false;
   if (f.hasPermit && !(Number(r.permit_count || 0) > 0)) return false;
-  if (f.aduOnly && !(String(r.adu_sb9_flag || '').includes('ADU') || String(r.adu_sb9_flag || '').includes('SB9') || Number(r.lot_sqft || 0) >= 10000)) return false;
+  if (f.aduOnly && !(String(r.adu_sb9_flag || '').includes('Active_ADU_Permit') || Number(r.lot_sqft || 0) >= 10000)) return false;
   if (f.excludeFireAlert && r.fire_hazard_zone === 'CALFIRE_VHFHSZ_Alert') return false;
   if (f.distressFlags && f.distressFlags.length && !f.distressFlags.some(dk => r.distress && r.distress[dk])) return false;
 
@@ -3077,6 +3218,7 @@ function clearPortfolioDrill() {
 
 function clearSubmarketDrill() {
   SUBMARKET_DRILL = null;
+  syncCountySummaryBtn();
   PAGE = 1;
   render();
 }
@@ -3084,6 +3226,7 @@ function clearSubmarketDrill() {
 function clearParcelDrill() {
   PARCEL_DRILL_KEY = '';
   PARCEL_DRILL_LABEL = '';
+  syncCountySummaryBtn();
   PAGE = 1;
   render();
 }
@@ -3162,7 +3305,7 @@ function recomputePickerIndex() {
     }
 
     const z5 = String(r.zip || '').slice(0, 5);
-    if (/^\d{5}$/.test(z5)) {
+    if (/^9[0-6]\d{3}$/.test(z5)) {
       let ze = zipMap.get(z5);
       if (!ze) {
         ze = {
@@ -3495,7 +3638,7 @@ function selectPickerCandidate(item) {
     PARCEL_DRILL_KEY = '';
     PARCEL_DRILL_LABEL = '';
     clearOmniboxInputOnly();
-    closePickerMenu();
+    closePopovers();
     drillOwnerPortfolio(item.portfolioId, item.label);
     return true;
   } else if (item.kind === 'parcel') {
@@ -3503,7 +3646,8 @@ function selectPickerCandidate(item) {
     PARCEL_DRILL_LABEL = item.shortLabel || item.label;
     if (item.record) FOCUSED_PROPERTY = item.record;
     clearOmniboxInputOnly();
-    closePickerMenu();
+    closePopovers();
+    syncCountySummaryBtn();
     PAGE = 1;
     renderPropertyCard();
     render();
@@ -3512,7 +3656,8 @@ function selectPickerCandidate(item) {
     return false;
   }
   clearOmniboxInputOnly();
-  closePickerMenu();
+  closePopovers();
+  syncCountySummaryBtn();
   PAGE = 1;
   render();
   return true;
@@ -3527,7 +3672,7 @@ function triggerPickerRouteIdx(idx) {
   const rt = _LAST_PICKER_ROUTES[idx];
   if (!rt) return;
   clearOmniboxInputOnly();
-  closePickerMenu();
+  closePopovers();
   if (rt.action === 'lens') {
     setStrategyLens(rt.value);
   } else if (rt.action === 'drawer') {
@@ -3700,13 +3845,185 @@ function syncCountySummaryBtn() {
   if (typeof document === 'undefined') return;
   const btn = document.getElementById('countySummaryBtn');
   if (!btn) return;
-  if (SELECTED_COUNTIES.size === 0 || SELECTED_COUNTIES.size === ALL_COUNTIES.length) {
-    btn.innerHTML = 'Counties: All 10 &#x25BE;';
+  if (PARCEL_DRILL_KEY && PARCEL_DRILL_LABEL) {
+    btn.innerHTML = 'Location: ' + NickLabUIKit.escapeHtml(PARCEL_DRILL_LABEL.slice(0, 26)) + ' &#x25BE;';
+  } else if (SUBMARKET_DRILL && SUBMARKET_DRILL.label) {
+    const pre = SUBMARKET_DRILL.type === 'zip' ? 'ZIP ' : '';
+    btn.innerHTML = 'Location: ' + pre + NickLabUIKit.escapeHtml(SUBMARKET_DRILL.label.slice(0, 26)) + ' &#x25BE;';
+  } else if (SELECTED_COUNTIES.size === 0 || SELECTED_COUNTIES.size === ALL_COUNTIES.length) {
+    btn.innerHTML = 'Location: All 10 Counties &#x25BE;';
   } else if (SELECTED_COUNTIES.size <= 2) {
-    btn.innerHTML = Array.from(SELECTED_COUNTIES).join(', ') + ' &#x25BE;';
+    btn.innerHTML = 'Location: ' + Array.from(SELECTED_COUNTIES).join(', ') + ' &#x25BE;';
   } else {
-    btn.innerHTML = `Counties: ${SELECTED_COUNTIES.size} selected &#x25BE;`;
+    btn.innerHTML = `Location: ${SELECTED_COUNTIES.size} Counties &#x25BE;`;
   }
+}
+
+const CITY_BANDS = [
+  { key: 'top', label: 'Top 40', match: () => true },
+  { key: 'AB', label: 'A–B', match: ch => ch >= 'A' && ch <= 'B' },
+  { key: 'CF', label: 'C–F', match: ch => ch >= 'C' && ch <= 'F' },
+  { key: 'GL', label: 'G–L', match: ch => ch >= 'G' && ch <= 'L' },
+  { key: 'MP', label: 'M–P', match: ch => ch >= 'M' && ch <= 'P' },
+  { key: 'QS', label: 'Q–S', match: ch => ch >= 'Q' && ch <= 'S' },
+  { key: 'TZ', label: 'T–Z', match: ch => ch >= 'T' && ch <= 'Z' }
+];
+
+const ZIP_BANDS = [
+  { key: 'top', label: 'Top 40', match: () => true },
+  { key: '900_908', label: '900–908 (LA)', match: p3 => p3 >= 900 && p3 <= 908 },
+  { key: '910_918', label: '910–918 (SGV/SFV)', match: p3 => p3 >= 910 && p3 <= 918 },
+  { key: '919_921', label: '919–921 (SD)', match: p3 => p3 >= 919 && p3 <= 921 },
+  { key: '922_925', label: '922–925 (IE)', match: p3 => p3 >= 922 && p3 <= 925 },
+  { key: '926_928', label: '926–928 (OC)', match: p3 => p3 >= 926 && p3 <= 928 },
+  { key: '930_961', label: '930–953 (Coast/Central)', match: p3 => p3 >= 930 && p3 <= 961 }
+];
+
+let _LAST_CITY_BTN_ITEMS = [];
+let _LAST_ZIP_BTN_ITEMS = [];
+
+function setLocationTab(tab) {
+  LOCATION_TAB = tab || 'counties';
+  if (typeof document === 'undefined') return;
+  document.querySelectorAll('.loc-tab-btn[data-loctab]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-loctab') === LOCATION_TAB);
+  });
+  const pCty = document.getElementById('locPaneCounties');
+  const pCity = document.getElementById('locPaneCities');
+  const pZip = document.getElementById('locPaneZips');
+  if (pCty) pCty.style.display = LOCATION_TAB === 'counties' ? 'block' : 'none';
+  if (pCity) pCity.style.display = LOCATION_TAB === 'cities' ? 'block' : 'none';
+  if (pZip) pZip.style.display = LOCATION_TAB === 'zips' ? 'block' : 'none';
+  if (LOCATION_TAB === 'cities') renderCityButtonsPane();
+  else if (LOCATION_TAB === 'zips') renderZipButtonsPane();
+}
+
+function setCityBand(bKey) {
+  CITY_BAND = bKey || 'top';
+  renderCityButtonsPane();
+}
+
+function setZipBand(bKey) {
+  ZIP_BAND = bKey || 'top';
+  renderZipButtonsPane();
+}
+
+function onCityButtonIdx(idx) {
+  const it = _LAST_CITY_BTN_ITEMS[idx];
+  if (!it) return;
+  if (SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'city' && SUBMARKET_DRILL.city === it.city && SUBMARKET_DRILL.county === it.county) {
+    SUBMARKET_DRILL = null;
+  } else {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = { type: 'city', city: it.city, county: it.county || '', zip: '', corridor: '', label: it.label };
+  }
+  syncCountySummaryBtn();
+  renderCityButtonsPane();
+  PAGE = 1;
+  render();
+}
+
+function onZipButtonIdx(idx) {
+  const it = _LAST_ZIP_BTN_ITEMS[idx];
+  if (!it) return;
+  if (SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'zip' && SUBMARKET_DRILL.zip === it.zip) {
+    SUBMARKET_DRILL = null;
+  } else {
+    PARCEL_DRILL_KEY = '';
+    PARCEL_DRILL_LABEL = '';
+    SUBMARKET_DRILL = { type: 'zip', city: it.city || '', county: it.county || '', zip: it.zip, corridor: '', label: it.label };
+  }
+  syncCountySummaryBtn();
+  renderZipButtonsPane();
+  PAGE = 1;
+  render();
+}
+
+function renderCityButtonsPane() {
+  if (typeof document === 'undefined') return;
+  const strip = document.getElementById('cityBandStrip');
+  const grid = document.getElementById('cityBtnGrid');
+  if (!strip || !grid) return;
+  const esc = NickLabUIKit.escapeHtml;
+
+  const countyScoped = SELECTED_COUNTIES.size > 0 && SELECTED_COUNTIES.size < ALL_COUNTIES.length;
+  let pool = countyScoped
+    ? PICKER_INDEX.cities.filter(c => SELECTED_COUNTIES.has(c.county))
+    : PICKER_INDEX.cities;
+
+  if (countyScoped && pool.length <= 60) {
+    strip.innerHTML = `<span style="font-size:11px;color:var(--muted);padding:2px 4px;">Showing all ${pool.length} cities in selected county scope</span>` +
+      (SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'city' ? `<button type="button" class="band-btn" onclick="clearSubmarketDrill();renderCityButtonsPane()">Clear City</button>` : '');
+    _LAST_CITY_BTN_ITEMS = pool.slice().sort((a, b) => a.city.localeCompare(b.city));
+  } else {
+    strip.innerHTML = CITY_BANDS.map(b =>
+      `<button type="button" class="band-btn ${CITY_BAND === b.key ? 'active' : ''}" onclick="setCityBand('${b.key}')">${esc(b.label)}</button>`
+    ).join('');
+    const bandObj = CITY_BANDS.find(b => b.key === CITY_BAND) || CITY_BANDS[0];
+    if (bandObj.key === 'top') {
+      _LAST_CITY_BTN_ITEMS = pool.slice(0, 40);
+    } else {
+      _LAST_CITY_BTN_ITEMS = pool
+        .filter(c => {
+          const ch = (c.normCity || c.city || 'A').charAt(0).toUpperCase();
+          return ch < 'A' || ch > 'Z' ? bandObj.key === 'AB' : bandObj.match(ch);
+        })
+        .sort((a, b) => a.city.localeCompare(b.city));
+    }
+  }
+
+  grid.innerHTML = _LAST_CITY_BTN_ITEMS.map((it, idx) => {
+    const act = SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'city' && SUBMARKET_DRILL.city === it.city && SUBMARKET_DRILL.county === it.county;
+    const disp = countyScoped && SELECTED_COUNTIES.size === 1 ? it.city : it.label;
+    return `<button type="button" class="geo-choice-btn ${act ? 'active' : ''}" onclick="onCityButtonIdx(${idx})" title="${esc(it.label)}">
+      <span class="geo-choice-lbl">${esc(disp)}</span>
+      <span class="geo-choice-cnt">${it.count.toLocaleString()}</span>
+    </button>`;
+  }).join('');
+}
+
+function renderZipButtonsPane() {
+  if (typeof document === 'undefined') return;
+  const strip = document.getElementById('zipBandStrip');
+  const grid = document.getElementById('zipBtnGrid');
+  if (!strip || !grid) return;
+  const esc = NickLabUIKit.escapeHtml;
+
+  const cityScoped = SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'city';
+  const countyScoped = SELECTED_COUNTIES.size > 0 && SELECTED_COUNTIES.size < ALL_COUNTIES.length;
+  let pool = PICKER_INDEX.zips;
+  if (cityScoped) {
+    pool = pool.filter(z => z.city.toLowerCase() === SUBMARKET_DRILL.city.toLowerCase());
+  } else if (countyScoped) {
+    pool = pool.filter(z => SELECTED_COUNTIES.has(z.county));
+  }
+
+  if ((cityScoped || countyScoped) && pool.length <= 60) {
+    strip.innerHTML = `<span style="font-size:11px;color:var(--muted);padding:2px 4px;">Showing all ${pool.length} ZIPs in selected location scope</span>` +
+      (SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'zip' ? `<button type="button" class="band-btn" onclick="clearSubmarketDrill();renderZipButtonsPane()">Clear ZIP</button>` : '');
+    _LAST_ZIP_BTN_ITEMS = pool.slice().sort((a, b) => a.zip.localeCompare(b.zip));
+  } else {
+    strip.innerHTML = ZIP_BANDS.map(b =>
+      `<button type="button" class="band-btn ${ZIP_BAND === b.key ? 'active' : ''}" onclick="setZipBand('${b.key}')">${esc(b.label)}</button>`
+    ).join('');
+    const bandObj = ZIP_BANDS.find(b => b.key === ZIP_BAND) || ZIP_BANDS[0];
+    if (bandObj.key === 'top') {
+      _LAST_ZIP_BTN_ITEMS = pool.slice(0, 40);
+    } else {
+      _LAST_ZIP_BTN_ITEMS = pool
+        .filter(z => bandObj.match(parseInt(z.zip.slice(0, 3), 10)))
+        .sort((a, b) => a.zip.localeCompare(b.zip));
+    }
+  }
+
+  grid.innerHTML = _LAST_ZIP_BTN_ITEMS.map((it, idx) => {
+    const act = SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'zip' && SUBMARKET_DRILL.zip === it.zip;
+    return `<button type="button" class="geo-choice-btn ${act ? 'active' : ''}" onclick="onZipButtonIdx(${idx})" title="${esc(it.label)}">
+      <span class="geo-choice-lbl">${esc(it.zip)} &middot; ${esc(it.city || it.county)}</span>
+      <span class="geo-choice-cnt">${it.count.toLocaleString()}</span>
+    </button>`;
+  }).join('');
 }
 
 function buildCountyCheckList() {
@@ -3997,7 +4314,17 @@ function onBenchmarkRowClickIdx(idx) {
     } else {
       SUBMARKET_DRILL = { type: 'zip', city: '', county: s.county || '', zip: s.rawToken, label: s.key };
     }
+    syncCountySummaryBtn();
+  } else if (BENCHMARK_GROUP === 'portfolio') {
+    if (PORTFOLIO_DRILL_KEY && PORTFOLIO_DRILL_KEY === s.portfolioId) {
+      clearPortfolioDrill();
+      return;
+    } else {
+      drillOwnerPortfolio(s.portfolioId, s.rawToken);
+      return;
+    }
   }
+  syncCountySummaryBtn();
   PAGE = 1;
   render();
 }
@@ -4007,15 +4334,23 @@ function computeSubmarketBenchmarks(groupBy, sourceRows) {
   const buckets = new Map();
   for (let i = 0; i < pool.length; i++) {
     const r = pool[i];
-    let key = '';
-    if (groupBy === 'county') key = r.county || '';
-    else if (groupBy === 'city') key = r.city ? `${r.city} (${r.county})` : '';
-    else if (groupBy === 'zip') key = r.zip ? `${r.zip} (${r.city || r.county})` : '';
+    let key = '', rawToken = '', pid = '';
+    if (groupBy === 'county') { key = r.county || ''; rawToken = r.county || ''; }
+    else if (groupBy === 'city') { key = r.city ? `${r.city} (${r.county})` : ''; rawToken = r.city || ''; }
+    else if (groupBy === 'zip') { key = r.zip ? `${r.zip} (${r.city || r.county})` : ''; rawToken = r.zip || ''; }
+    else if (groupBy === 'portfolio') {
+      if (Number(r.portfolio_count || 1) < 2 || !r._portfolio_id) continue;
+      pid = r._portfolio_id;
+      const pEntry = PORTFOLIO.find(p => p.portfolio_id === pid);
+      rawToken = (pEntry && pEntry.landlord_label) || r.owner_name || r.mailing_address || pid;
+      key = rawToken;
+    }
     if (!key) continue;
-    let b = buckets.get(key);
+    const mapK = groupBy === 'portfolio' ? pid : key;
+    let b = buckets.get(mapK);
     if (!b) {
-      b = { key, rawToken: groupBy === 'county' ? r.county : (groupBy === 'city' ? r.city : r.zip), county: r.county || '', rows: [] };
-      buckets.set(key, b);
+      b = { key, rawToken, portfolioId: pid, county: r.county || '', rows: [] };
+      buckets.set(mapK, b);
     }
     b.rows.push(r);
   }
@@ -4048,6 +4383,7 @@ function computeSubmarketBenchmarks(groupBy, sourceRows) {
     return {
       key: b.key,
       rawToken: b.rawToken,
+      portfolioId: b.portfolioId || '',
       county: b.county || '',
       count: n,
       multiPct: pct1(multiN, n),
@@ -4072,8 +4408,9 @@ function renderBenchmarkMatrix() {
   const tbody = document.getElementById('benchTbody');
   if (!tbody || (drawer && !drawer.classList.contains('open'))) return;
 
-  ['county', 'city', 'zip'].forEach(g => {
-    const b = document.getElementById(g === 'county' ? 'benchByCountyBtn' : (g === 'city' ? 'benchByCityBtn' : 'benchByZipBtn'));
+  ['county', 'city', 'zip', 'portfolio'].forEach(g => {
+    const btnId = g === 'county' ? 'benchByCountyBtn' : (g === 'city' ? 'benchByCityBtn' : (g === 'zip' ? 'benchByZipBtn' : 'benchByPortfolioBtn'));
+    const b = document.getElementById(btnId);
     if (b) b.classList.toggle('sec', BENCHMARK_GROUP !== g);
   });
 
@@ -4081,6 +4418,7 @@ function renderBenchmarkMatrix() {
   const uiSpec = readUiFilterState();
   const baseSpec = Object.assign({}, uiSpec);
   if (BENCHMARK_GROUP === 'county') baseSpec.counties = [];
+  else if (BENCHMARK_GROUP === 'portfolio') baseSpec.portfolioKey = '';
   else baseSpec.submarketDrill = null;
   const baseRows = DATA.filter(r => rowMatchesSpec(r, baseSpec));
   const rows = computeSubmarketBenchmarks(BENCHMARK_GROUP, baseRows);
@@ -4090,7 +4428,8 @@ function renderBenchmarkMatrix() {
   tbody.innerHTML = rows.map((s, idx) => {
     const isAct = (BENCHMARK_GROUP === 'county' && SELECTED_COUNTIES.size === 1 && SELECTED_COUNTIES.has(s.rawToken)) ||
                   (BENCHMARK_GROUP === 'city' && SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'city' && SUBMARKET_DRILL.city === s.rawToken && SUBMARKET_DRILL.county === s.county) ||
-                  (BENCHMARK_GROUP === 'zip' && SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'zip' && SUBMARKET_DRILL.zip === s.rawToken);
+                  (BENCHMARK_GROUP === 'zip' && SUBMARKET_DRILL && SUBMARKET_DRILL.type === 'zip' && SUBMARKET_DRILL.zip === s.rawToken) ||
+                  (BENCHMARK_GROUP === 'portfolio' && PORTFOLIO_DRILL_KEY && PORTFOLIO_DRILL_KEY === s.portfolioId);
     const covTxt = s.count === 0
       ? '0 rows'
       : (s.ppsfValidCount === 0
@@ -4756,6 +5095,8 @@ async function handleCsvFiles(files) {
   recomputePickerIndex();
   recomputeSubmarketBenchmarks();
   buildCountyCheckList();
+  renderCityButtonsPane();
+  renderZipButtonsPane();
   buildDynamicDistressChips();
   render();
 }
@@ -4985,6 +5326,8 @@ function hydrateInitialDataset(rawRecords, rawPortfolios) {
   DATASET_LOADING = false;
   if (typeof document !== 'undefined' && document.getElementById('tbody')) {
     buildCountyCheckList();
+    renderCityButtonsPane();
+    renderZipButtonsPane();
     buildDynamicDistressChips();
     updateShortlistBadge();
     render();
@@ -5130,12 +5473,29 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
   NickLabUIKit.init({
     storageKey: 'socal_proptech_v9_ui_prefs',
     dashboardId: 'socal_acquisitions_workstation_v9',
-    searchInputId: 'qSearch',
+    searchInputId: 'nlHiddenExactLookup',
     getFilterState: () => readUiFilterState(),
     onFaultCaptured: showHealBanner,
     onEscape: () => { closePopovers(); closePropertyCard(); }
   });
   if (!_hadPrefs) NickLabUIKit.setTheme('daylight');
+
+  // Optional '/' power-user shortcut opens Location -> Exact APN/Street fold without keeping any visible box on the front page
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const cPop = document.getElementById('countyPop');
+      const fold = document.getElementById('exactLookupFold');
+      const qEl = document.getElementById('qSearch');
+      if (cPop && fold && qEl) {
+        e.preventDefault();
+        cPop.open = true;
+        fold.open = true;
+        qEl.focus();
+      }
+    }
+  });
 
   syncThemeButtons();
   buildColPicker();
