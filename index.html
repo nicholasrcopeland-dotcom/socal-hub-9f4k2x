@@ -914,6 +914,63 @@ body {
     word-break: break-word;
   }
   .msg-bot p { margin: 0; white-space: pre-line; }
+  .quant-tuner {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .quant-tuner-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .quant-reset-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+  .quant-reset-btn:hover { text-decoration: underline; }
+  .quant-slider-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+  }
+  .quant-slider-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .quant-slider-item label {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .quant-slider-val {
+    font-weight: 700;
+    color: var(--accent);
+    min-width: 44px;
+  }
+  .quant-slider-item input[type="range"] {
+    width: 92px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  @media print { .quant-tuner { display: none !important; } }
 
   /* Silent Security Airlock (hidden unless credential pasted) */
   .airlock-box {
@@ -2472,9 +2529,12 @@ let SORT_COL = '', SORT_DIR = -1;
 let PAGE = 1;
 let PAGE_SIZE = (typeof window !== 'undefined' && window.innerWidth <= 768) ? 25 : 50;
 
+const HUB_BUILD_STAMP = "v8.4-quant-calc-20261224";
 const LOCAL_COMPUTE_CHAT_URL = "http://127.0.0.1:8788/api/chat";
 const LOCAL_COMPUTE_HEALTH_URL = "http://127.0.0.1:8788/api/health";
 const LOCAL_COMPUTE_BOOTSTRAP_URL = "http://127.0.0.1:8788/api/parcels/bootstrap";
+const EDGE_QUANT_WORKER_URL = "https://socal-hub-quant-agent.nicholasrcopeland.workers.dev/api/chat";
+const EDGE_QUANT_HEALTH_URL = "https://socal-hub-quant-agent.nicholasrcopeland.workers.dev/api/health";
 const SIDECAR_BUNDLE_SRC = "./socal_v8_data_bundle.js";
 const LOCAL_COMPUTE_TIMEOUT_MS = 1200;
 const AGENT_THREAD_KEY = 'socal_hub_agent_thread_v8';
@@ -3919,190 +3979,646 @@ function matchStatutoryPropositions(qLow) {
 Note: General public-record & statutory context only — confirm with ${auths} before acting.`;
 }
 
-function detectAnalyticalMetricSpec(qLow) {
-  const q = String(qLow || '').toLowerCase();
-  const hasPerSqftCue = /(?:(?:value|price|worth|cost|arv|rent|\$)\s*(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|\bppsf\b|\$\s*\/\s*(?:sq\.?\s*ft|sqft|sf)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+(?:value|price|worth|rent|arv))/.test(q);
-  const hasStatCue = /\b(?:average|avg|mean|median)\b/.test(q);
-  const hasCompareCue = /\b(?:how\s+does\s+.*\bdiffer|how\s+do\s+.*\bdiffer|differ(?:s|ence)?\s+(?:from|between)|compare|comparison|versus|\bvs\.?\b|higher\s+or\s+lower|how\s+much\s+(?:higher|lower|more|less))\b/.test(q);
-  const hasWhatIsMetricCue = /\b(?:what'?s\s+the|what\s+is\s+the|what\s+are\s+the)\b/.test(q) && (hasPerSqftCue || hasStatCue || hasCompareCue);
+/* =========================================================================
+   SAFE WHITELISTED VECTORIZED AST CALCULATOR + RELATIONAL THREADING KERNEL
+   (Zero eval / Zero derivative-column bloat / 4-Cell Non-Erasure Gate)
+   ========================================================================= */
 
-  if (!hasPerSqftCue && !hasStatCue && !hasCompareCue && !hasWhatIsMetricCue) return null;
-  // Preserve dedicated handlers for coverage, statutory rules, absentee-only county ranking, and top-N parcel rankings
-  if (/(propstream|batchleads|datasift|investorbase|inspection report|interior condition|exact rehab|mortgage balance|hoa fee|hoa dues|swimming pool)/.test(q)) return null;
-  if (/(all\s*10|every\s*county|all\s*counties)/.test(q) && /(tax|foreclos|nod|probate|bankrupt|distress|delinquen|rehab|inspection)/.test(q)) return null;
-  if (/absentee/.test(q) && !hasPerSqftCue && !/\b(?:value|price|worth|rent|yield|arv|sqft|sq\s*ft|lot|equity|tenure|ownership)\b/.test(q)) return null;
-  if (isRankingQuestion(q) && !hasCompareCue && !hasPerSqftCue && !hasStatCue) return null;
+const QUANT_DEFAULT_PARAMS = {
+  arv_pct: 0.70,
+  rehab_pct: 0.12,
+  prop13_tax_pct: 0.012,
+  opex_pct: 0.22,
+  vacancy_pct: 0.05,
+  opex_vac_pct: 0.27,
+  down_pct: 0.25,
+  rate_pct: 0.065,
+  term_yrs: 30,
+  target_max_ppsf: 650,
+  target_max_door: 450000
+};
 
-  const fmtPpsf = v => '$' + Math.round(v).toLocaleString() + '/sqft';
-  const fmtLotPpsf = v => '$' + Math.round(v).toLocaleString() + '/lot sqft';
-  const fmtRentPsf = v => '$' + v.toFixed(2) + '/sqft/mo';
-  const fmtPct1 = v => v.toFixed(1) + '%';
-  const fmtPct2 = v => v.toFixed(2) + '%';
-  const fmtYrs = v => v.toFixed(1) + ' yrs';
-  const fmtSqft = v => Math.round(v).toLocaleString() + ' sqft';
+const QUANT_SLIDER_DEFS = {
+  target_max_ppsf: { key: 'target_max_ppsf', label: 'Buy-Box Ceiling', min: 250, max: 1500, step: 25, fmt: v => '$' + Math.round(v).toLocaleString() + '/sqft' },
+  target_max_door: { key: 'target_max_door', label: 'Max $/Door', min: 150000, max: 1200000, step: 25000, fmt: v => '$' + Math.round(v / 1000).toLocaleString() + 'k/door' },
+  prop13_tax_pct: { key: 'prop13_tax_pct', label: 'Prop 13 Tax', min: 0.010, max: 0.018, step: 0.0005, fmt: v => (v * 100).toFixed(2) + '%' },
+  opex_pct: { key: 'opex_pct', label: 'Opex (ex-tax)', min: 0.10, max: 0.45, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+  vacancy_pct: { key: 'vacancy_pct', label: 'Vacancy', min: 0.00, max: 0.15, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+  opex_vac_pct: { key: 'opex_vac_pct', label: 'Opex + Vacancy', min: 0.15, max: 0.50, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+  down_pct: { key: 'down_pct', label: 'Down Pmt', min: 0.10, max: 1.00, step: 0.05, fmt: v => Math.round(v * 100) + '%' },
+  rate_pct: { key: 'rate_pct', label: 'Debt Rate', min: 0.040, max: 0.095, step: 0.0025, fmt: v => (v * 100).toFixed(2) + '%' },
+  arv_pct: { key: 'arv_pct', label: 'ARV Ceiling', min: 0.60, max: 0.85, step: 0.01, fmt: v => Math.round(v * 100) + '%' },
+  rehab_pct: { key: 'rehab_pct', label: 'Rehab Budget', min: 0.00, max: 0.30, step: 0.01, fmt: v => Math.round(v * 100) + '%' }
+};
 
-  if (/\barv\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+arv\b/.test(q)) {
-    return {
-      id: 'arv_per_sqft', label: 'modeled ARV per living sqft', shortLabel: 'ARV/sqft', isRatio: true, isPctPoints: false,
-      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
-      missingReason: 'public valuation/ARV or building living sqft',
-      fmt: fmtPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft',
-      extract: r => {
-        const v = Number(r.est_arv || 0), s = Number(r.sqft || 0);
-        if (v <= 0 || s <= 0) return { state: 'missing' };
-        const p = v / s;
-        if (s < 250 || p < 20 || p > 25000) return { state: 'anomaly' };
-        return { state: 'ok', val: p, num: v, den: s };
-      }
-    };
+function readSafeParcelCol(r, col) {
+  if (!r || typeof r !== 'object') return NaN;
+  switch (col) {
+    case 'est_market_value':
+    case 'assessed_value':
+    case 'est_arv':
+    case 'est_rehab':
+    case 'mao_70':
+    case 'hud_rent_mo':
+    case 'gross_yield_pct':
+    case 'est_equity_pct':
+    case 'ownership_years':
+    case 'sqft':
+    case 'lot_sqft':
+    case 'beds':
+    case 'baths':
+    case 'units':
+    case 'portfolio_count':
+    case 'permit_count':
+    case 'max_permit_val':
+      return Number(r[col] || 0);
+    case 'absentee_owner': return r.absentee_owner ? 1 : 0;
+    case 'has_lien': return (r.has_lien || r.lien_details || (r.distress && (r.distress.liens || r.distress.tax_status_flag))) ? 1 : 0;
+    case 'is_llc': return rowOwnerType(r) === 'LLC' ? 1 : 0;
+    case 'is_entity': { const ot = rowOwnerType(r); return (ot === 'LLC' || ot === 'Corporate') ? 1 : 0; }
+    case 'is_sfr': return r.property_type === 'SFR' ? 1 : 0;
+    case 'is_multi': return r.property_type === '2-4_Unit_Multifamily' ? 1 : 0;
+    case 'is_fire_zone': return r.fire_hazard_zone === 'CALFIRE_VHFHSZ_Alert' ? 1 : 0;
+    case 'is_adu_eligible': { const af = String(r.adu_sb9_flag || ''); return (af.includes('ADU') || af.includes('SB9') || Number(r.lot_sqft || 0) >= 10000) ? 1 : 0; }
+    case 'is_needs_reno': return String(r.condition_label || '').toLowerCase().includes('reno') ? 1 : 0;
+    case 'has_distress': return Object.values(r.distress || {}).some(Boolean) ? 1 : 0;
+    default: return NaN;
   }
-  if (/\brent\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+rent\b/.test(q)) {
-    return {
-      id: 'rent_per_sqft', label: 'modeled monthly HUD rent per living sqft', shortLabel: 'rent/sqft', isRatio: true, isPctPoints: false,
-      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or >$25/sqft/mo roll outliers',
-      missingReason: 'modeled rent or building living sqft',
-      fmt: fmtRentPsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.abs(d).toFixed(2) + '/sqft/mo',
-      extract: r => {
-        const v = Number(r.hud_rent_mo || 0), s = Number(r.sqft || 0);
-        if (v <= 0 || s <= 0) return { state: 'missing' };
-        const p = v / s;
-        if (s < 250 || p <= 0 || p > 25) return { state: 'anomaly' };
-        return { state: 'ok', val: p, num: v, den: s };
-      }
-    };
+}
+
+function collectAstCols(node, outSet) {
+  if (!Array.isArray(node)) return outSet;
+  if (node[0] === 'col' && typeof node[1] === 'string') outSet.add(node[1]);
+  else {
+    for (let i = 1; i < node.length; i++) collectAstCols(node[i], outSet);
   }
-  if (/(?:value|price|worth|cost|\$)\s*(?:\/|\bper\b)\s*lot\s*(?:sq\.?\s*ft|sqft|sf|square\s*foot)/.test(q)) {
-    return {
-      id: 'value_per_lot_sqft', label: 'estimated value per lot sqft', shortLabel: 'value/lot sqft', isRatio: true, isPctPoints: false,
-      weightedLabel: 'lot-weighted', anomalyNote: 'placeholder lot sizes (<500 sqft) or >$10,000/lot-sqft roll outliers',
-      missingReason: 'public valuation or lot sqft',
-      fmt: fmtLotPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/lot sqft',
-      extract: r => {
-        const v = Number(r.est_market_value || 0), s = Number(r.lot_sqft || 0);
-        if (v <= 0 || s <= 0) return { state: 'missing' };
-        const p = v / s;
-        if (s < 500 || p < 1 || p > 10000) return { state: 'anomaly' };
-        return { state: 'ok', val: p, num: v, den: s };
-      }
-    };
+  return outSet;
+}
+
+function evalSafeQuantAst(node, r, params, depth) {
+  const d = Number(depth || 0);
+  if (!Array.isArray(node) || d > 10) return NaN;
+  const op = node[0];
+  if (op === 'num') return Number(node[1]);
+  if (op === 'col') return readSafeParcelCol(r, node[1]);
+  if (op === 'param') {
+    const k = String(node[1] || '');
+    return (params && Number.isFinite(Number(params[k]))) ? Number(params[k]) : Number(QUANT_DEFAULT_PARAMS[k] ?? NaN);
   }
-  if (hasPerSqftCue) {
-    return {
-      id: 'value_per_sqft', label: 'estimated value per living sqft', shortLabel: '$/sqft', isRatio: true, isPctPoints: false,
-      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
-      missingReason: 'public valuation or building living sqft',
-      fmt: fmtPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft',
-      extract: r => {
-        const v = Number(r.est_market_value || 0), s = Number(r.sqft || 0);
-        if (v <= 0 || s <= 0) return { state: 'missing' };
-        const p = v / s;
-        if (s < 250 || p < 20 || p > 25000) return { state: 'anomaly' };
-        return { state: 'ok', val: p, num: v, den: s };
-      }
-    };
+  if (op === 'ifelse') {
+    const cond = evalSafeQuantAst(node[1], r, params, d + 1);
+    return (Number.isFinite(cond) && cond > 0)
+      ? evalSafeQuantAst(node[2], r, params, d + 1)
+      : evalSafeQuantAst(node[3], r, params, d + 1);
   }
-  if (/\bassessed\s+value\b|\bassessed\b/.test(q)) {
-    return {
-      id: 'assessed_value', label: 'assessed roll value', shortLabel: 'assessed value', isRatio: false, isPctPoints: false,
-      missingReason: 'public assessed roll values',
-      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
-      extract: r => Number(r.assessed_value || 0) > 0 ? { state: 'ok', val: Number(r.assessed_value) } : { state: 'missing' }
-    };
+  if (op === 'annuity_pmt') {
+    const loan = evalSafeQuantAst(node[1], r, params, d + 1);
+    const annualRate = evalSafeQuantAst(node[2], r, params, d + 1);
+    const yrs = evalSafeQuantAst(node[3], r, params, d + 1);
+    if (!Number.isFinite(loan) || loan < 0 || !Number.isFinite(yrs) || yrs <= 0) return NaN;
+    if (loan === 0) return 0;
+    const nMonths = yrs * 12;
+    const mRate = annualRate / 12;
+    if (!Number.isFinite(mRate) || mRate <= 0) return loan / nMonths;
+    const factor = Math.pow(1 + mRate, -nMonths);
+    return (1 - factor) === 0 ? NaN : (loan * mRate) / (1 - factor);
   }
-  if (/\barv\b/.test(q)) {
-    return {
-      id: 'est_arv', label: 'modeled ARV', shortLabel: 'ARV', isRatio: false, isPctPoints: false,
-      missingReason: 'modeled ARV figures',
-      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
-      extract: r => Number(r.est_arv || 0) > 0 ? { state: 'ok', val: Number(r.est_arv) } : { state: 'missing' }
-    };
+  const a = evalSafeQuantAst(node[1], r, params, d + 1);
+  const b = node.length > 2 ? evalSafeQuantAst(node[2], r, params, d + 1) : NaN;
+  if (!Number.isFinite(a)) return NaN;
+  if (op === '+') return a + b;
+  if (op === '-') return a - b;
+  if (op === '*') return a * b;
+  if (op === '/') return (Number.isFinite(b) && b !== 0) ? (a / b) : NaN;
+  if (op === 'min') return Math.min(a, b);
+  if (op === 'max') return Math.max(a, b);
+  if (op === 'clamp') {
+    const c = evalSafeQuantAst(node[3], r, params, d + 1);
+    return Math.min(Math.max(a, b), c);
   }
-  if (/\b(?:70%\s*(?:offer\s*)?ceiling|offer\s*ceiling|mao)\b/.test(q)) {
-    return {
-      id: 'mao_70', label: '70% MAO offer ceiling', shortLabel: '70% MAO', isRatio: false, isPctPoints: false,
-      missingReason: 'modeled 70% offer ceiling figures',
-      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
-      extract: r => Number(r.mao_70 || 0) > 0 ? { state: 'ok', val: Number(r.mao_70) } : { state: 'missing' }
-    };
+  if (op === 'gt') return a > b ? 1 : 0;
+  if (op === 'gte') return a >= b ? 1 : 0;
+  if (op === 'lt') return a < b ? 1 : 0;
+  if (op === 'lte') return a <= b ? 1 : 0;
+  return NaN;
+}
+
+// Reusable AST sub-expressions for California Prop 13 & leveraged NOI derivations
+const _AST_ANNUAL_NOI_SPLIT = [
+  '-',
+  ['*', ['*', ['col', 'hud_rent_mo'], ['num', 12]], ['*', ['-', ['num', 1], ['param', 'vacancy_pct']], ['-', ['num', 1], ['param', 'opex_pct']]]],
+  ['*', ['col', 'est_market_value'], ['param', 'prop13_tax_pct']]
+];
+const _AST_ANNUAL_NOI_COMBINED = [
+  '-',
+  ['*', ['*', ['col', 'hud_rent_mo'], ['num', 12]], ['-', ['num', 1], ['param', 'opex_vac_pct']]],
+  ['*', ['col', 'est_market_value'], ['param', 'prop13_tax_pct']]
+];
+const _AST_MONTHLY_PI = [
+  'annuity_pmt',
+  ['*', ['col', 'est_market_value'], ['-', ['num', 1], ['param', 'down_pct']]],
+  ['param', 'rate_pct'],
+  ['param', 'term_yrs']
+];
+
+const QUANT_DERIVATION_LIBRARY = {
+  value_per_sqft: {
+    id: 'value_per_sqft', label: 'estimated value per living sqft', shortLabel: '$/sqft',
+    ast: ['/', ['col', 'est_market_value'], ['col', 'sqft']],
+    requiredPositiveCols: ['est_market_value', 'sqft'],
+    minColFloor: { sqft: 250 }, validRange: [20, 25000],
+    weightedNumAst: ['col', 'est_market_value'], weightedDenAst: ['col', 'sqft'], weightedLabel: 'sqft-weighted',
+    isRatio: true, isPctPoints: false,
+    anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
+    missingReason: 'public valuation or building living sqft',
+    sliders: ['target_max_ppsf'],
+    thresholdFn: (val, p) => val <= Number(p.target_max_ppsf || 650),
+    thresholdLabel: p => `at or under $${Math.round(p.target_max_ppsf || 650).toLocaleString()}/sqft`,
+    fmt: v => '$' + Math.round(v).toLocaleString() + '/sqft',
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft'
+  },
+  arv_per_sqft: {
+    id: 'arv_per_sqft', label: 'modeled ARV per living sqft', shortLabel: 'ARV/sqft',
+    ast: ['/', ['col', 'est_arv'], ['col', 'sqft']],
+    requiredPositiveCols: ['est_arv', 'sqft'],
+    minColFloor: { sqft: 250 }, validRange: [20, 25000],
+    weightedNumAst: ['col', 'est_arv'], weightedDenAst: ['col', 'sqft'], weightedLabel: 'sqft-weighted',
+    isRatio: true, isPctPoints: false,
+    anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
+    missingReason: 'public valuation/ARV or building living sqft',
+    sliders: ['target_max_ppsf'],
+    thresholdFn: (val, p) => val <= Number(p.target_max_ppsf || 650),
+    thresholdLabel: p => `ARV/sqft <= $${Math.round(p.target_max_ppsf || 650).toLocaleString()}/sqft`,
+    fmt: v => '$' + Math.round(v).toLocaleString() + '/sqft',
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft'
+  },
+  rent_per_sqft: {
+    id: 'rent_per_sqft', label: 'modeled monthly HUD rent per living sqft', shortLabel: 'rent/sqft',
+    ast: ['/', ['col', 'hud_rent_mo'], ['col', 'sqft']],
+    requiredPositiveCols: ['hud_rent_mo', 'sqft'],
+    minColFloor: { sqft: 250 }, validRange: [0.05, 25],
+    weightedNumAst: ['col', 'hud_rent_mo'], weightedDenAst: ['col', 'sqft'], weightedLabel: 'sqft-weighted',
+    isRatio: true, isPctPoints: false,
+    anomalyNote: 'assessor placeholder living area (<250 sqft) or >$25/sqft/mo roll outliers',
+    missingReason: 'modeled rent or building living sqft',
+    sliders: [],
+    fmt: v => '$' + v.toFixed(2) + '/sqft/mo',
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.abs(d).toFixed(2) + '/sqft/mo'
+  },
+  value_per_lot_sqft: {
+    id: 'value_per_lot_sqft', label: 'estimated value per lot sqft', shortLabel: 'value/lot sqft',
+    ast: ['/', ['col', 'est_market_value'], ['col', 'lot_sqft']],
+    requiredPositiveCols: ['est_market_value', 'lot_sqft'],
+    minColFloor: { lot_sqft: 500 }, validRange: [1, 10000],
+    weightedNumAst: ['col', 'est_market_value'], weightedDenAst: ['col', 'lot_sqft'], weightedLabel: 'lot-weighted',
+    isRatio: true, isPctPoints: false,
+    anomalyNote: 'placeholder lot sizes (<500 sqft) or >$10,000/lot-sqft roll outliers',
+    missingReason: 'public valuation or lot sqft',
+    sliders: [],
+    fmt: v => '$' + Math.round(v).toLocaleString() + '/lot sqft',
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/lot sqft'
+  },
+  price_per_door: {
+    id: 'price_per_door', label: 'estimated price per unit/door', shortLabel: '$/door',
+    ast: ['/', ['col', 'est_market_value'], ['max', ['col', 'units'], ['num', 1]]],
+    requiredPositiveCols: ['est_market_value'],
+    validRange: [25000, 35000000],
+    weightedNumAst: ['col', 'est_market_value'], weightedDenAst: ['max', ['col', 'units'], ['num', 1]], weightedLabel: 'door-weighted',
+    isRatio: true, isPctPoints: false,
+    missingReason: 'public market valuation',
+    sliders: ['target_max_door'],
+    thresholdFn: (val, p) => val <= Number(p.target_max_door || 450000),
+    thresholdLabel: p => `at or under $${Math.round((p.target_max_door || 450000) / 1000).toLocaleString()}k/door`,
+    fmt: v => fmtMoney(v) + '/door',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)) + '/door'
+  },
+  rent_per_door: {
+    id: 'rent_per_door', label: 'modeled monthly HUD rent per door', shortLabel: 'rent/door',
+    ast: ['/', ['col', 'hud_rent_mo'], ['max', ['col', 'units'], ['num', 1]]],
+    requiredPositiveCols: ['hud_rent_mo'],
+    validRange: [200, 35000],
+    isRatio: false, isPctPoints: false,
+    missingReason: 'modeled HUD rent',
+    sliders: [],
+    fmt: v => fmtMoney(v) + '/door/mo',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)) + '/door/mo'
+  },
+  far_lot_coverage: {
+    id: 'far_lot_coverage', label: 'building-to-lot FAR ratio', shortLabel: 'FAR',
+    ast: ['/', ['col', 'sqft'], ['col', 'lot_sqft']],
+    requiredPositiveCols: ['sqft', 'lot_sqft'],
+    minColFloor: { sqft: 250, lot_sqft: 500 }, validRange: [0.01, 4.0],
+    isRatio: false, isPctPoints: false,
+    missingReason: 'living sqft or lot sqft',
+    sliders: [],
+    fmt: v => v.toFixed(2) + 'x FAR',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + 'x'
+  },
+  net_cap_rate: {
+    id: 'net_cap_rate', label: 'modeled net cap rate (post-Prop 13 tax reset)', shortLabel: 'net cap',
+    ast: ['*', ['/', _AST_ANNUAL_NOI_SPLIT, ['col', 'est_market_value']], ['num', 100]],
+    requiredPositiveCols: ['hud_rent_mo', 'est_market_value'],
+    minColFloor: { est_market_value: 50000 }, validRange: [-10, 22],
+    isRatio: false, isPctPoints: true,
+    anomalyNote: 'unrealistic >22% gross/net yield roll artifacts',
+    missingReason: 'public valuation or modeled HUD rent',
+    sliders: ['prop13_tax_pct', 'opex_pct', 'vacancy_pct'],
+    thresholdFn: (val) => val >= 5.0,
+    thresholdLabel: () => 'clearing 5.0%+ net cap',
+    fmt: v => v.toFixed(2) + '%',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts'
+  },
+  cash_on_cash_pct: {
+    id: 'cash_on_cash_pct', label: 'leveraged cash-on-cash return (post-Prop 13 reset)', shortLabel: 'cash-on-cash',
+    ast: ['*', ['/', ['-', _AST_ANNUAL_NOI_COMBINED, ['*', _AST_MONTHLY_PI, ['num', 12]]], ['*', ['col', 'est_market_value'], ['param', 'down_pct']]], ['num', 100]],
+    requiredPositiveCols: ['hud_rent_mo', 'est_market_value'],
+    minColFloor: { est_market_value: 50000 }, validRange: [-60, 40],
+    isRatio: false, isPctPoints: true,
+    missingReason: 'public valuation or modeled HUD rent',
+    sliders: ['down_pct', 'rate_pct', 'opex_vac_pct'],
+    thresholdFn: (val) => val >= 5.0,
+    thresholdLabel: () => 'clearing 5.0%+ cash-on-cash',
+    fmt: v => v.toFixed(2) + '%',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts'
+  },
+  dscr_ratio: {
+    id: 'dscr_ratio', label: 'debt service coverage ratio (DSCR)', shortLabel: 'DSCR',
+    ast: ['/', _AST_ANNUAL_NOI_COMBINED, ['max', ['*', _AST_MONTHLY_PI, ['num', 12]], ['num', 1]]],
+    requiredPositiveCols: ['hud_rent_mo', 'est_market_value'],
+    minColFloor: { est_market_value: 50000 }, validRange: [-2, 8],
+    isRatio: false, isPctPoints: false,
+    missingReason: 'public valuation or modeled HUD rent',
+    sliders: ['down_pct', 'rate_pct', 'opex_vac_pct'],
+    thresholdFn: (val) => val >= 1.20,
+    thresholdLabel: () => 'clearing 1.20x+ DSCR',
+    fmt: v => v.toFixed(2) + 'x',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + 'x'
+  },
+  monthly_cashflow: {
+    id: 'monthly_cashflow', label: 'modeled net monthly cash flow (after P&I and Prop 13)', shortLabel: 'monthly cash flow',
+    ast: ['-', ['/', _AST_ANNUAL_NOI_COMBINED, ['num', 12]], _AST_MONTHLY_PI],
+    requiredPositiveCols: ['hud_rent_mo', 'est_market_value'],
+    minColFloor: { est_market_value: 50000 }, validRange: [-50000, 50000],
+    isRatio: false, isPctPoints: false,
+    missingReason: 'public valuation or modeled HUD rent',
+    sliders: ['down_pct', 'rate_pct', 'opex_vac_pct'],
+    thresholdFn: (val) => val > 0,
+    thresholdLabel: () => 'cash-flow positive (>$0/mo)',
+    fmt: v => (v >= 0 ? '+$' : '-$') + Math.round(Math.abs(v)).toLocaleString() + '/mo',
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/mo'
+  },
+  mao_flip_headroom: {
+    id: 'mao_flip_headroom', label: 'flip offer headroom (ARV ceiling minus rehab & est. value)', shortLabel: 'flip headroom',
+    ast: ['-', ['-', ['*', ['col', 'est_arv'], ['param', 'arv_pct']], ['*', ['col', 'est_market_value'], ['param', 'rehab_pct']]], ['col', 'est_market_value']],
+    requiredPositiveCols: ['est_arv', 'est_market_value'],
+    minColFloor: { est_market_value: 50000 },
+    isRatio: false, isPctPoints: false,
+    missingReason: 'public valuation or modeled ARV',
+    sliders: ['arv_pct', 'rehab_pct'],
+    thresholdFn: (val) => val >= 0,
+    thresholdLabel: p => `penciling at ${Math.round((p.arv_pct || 0.70) * 100)}% ARV ceiling`,
+    fmt: v => (v >= 0 ? '+$' : '-$') + Math.round(Math.abs(v)).toLocaleString(),
+    fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString()
+  },
+  prop13_tax_gap: {
+    id: 'prop13_tax_gap', label: 'Prop 13 assessed-basis discount below market value', shortLabel: 'Prop 13 basis gap',
+    ast: ['*', ['/', ['-', ['col', 'est_market_value'], ['col', 'assessed_value']], ['col', 'est_market_value']], ['num', 100]],
+    requiredPositiveCols: ['est_market_value', 'assessed_value'],
+    validRange: [-100, 99.9],
+    isRatio: false, isPctPoints: true,
+    missingReason: 'both public market value and assessed roll value',
+    sliders: [],
+    fmt: v => v.toFixed(1) + '%',
+    fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts'
+  },
+  assessed_value: {
+    id: 'assessed_value', label: 'assessed roll value', shortLabel: 'assessed value',
+    ast: ['col', 'assessed_value'], requiredPositiveCols: ['assessed_value'],
+    isRatio: false, isPctPoints: false, missingReason: 'public assessed roll values', sliders: [],
+    fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d))
+  },
+  est_arv: {
+    id: 'est_arv', label: 'modeled ARV', shortLabel: 'ARV',
+    ast: ['col', 'est_arv'], requiredPositiveCols: ['est_arv'],
+    isRatio: false, isPctPoints: false, missingReason: 'modeled ARV figures', sliders: [],
+    fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d))
+  },
+  est_rehab: {
+    id: 'est_rehab', label: 'modeled rehab budget', shortLabel: 'est. rehab',
+    ast: ['col', 'est_rehab'], requiredPositiveCols: ['est_rehab'],
+    isRatio: false, isPctPoints: false, missingReason: 'modeled rehab figures', sliders: [],
+    fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d))
+  },
+  mao_70: {
+    id: 'mao_70', label: '70% MAO offer ceiling', shortLabel: '70% MAO',
+    ast: ['-', ['*', ['col', 'est_arv'], ['param', 'arv_pct']], ['*', ['col', 'est_market_value'], ['param', 'rehab_pct']]],
+    requiredPositiveCols: ['est_arv', 'est_market_value'],
+    isRatio: false, isPctPoints: false, missingReason: 'modeled 70% offer ceiling figures',
+    sliders: ['arv_pct', 'rehab_pct'],
+    fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d))
+  },
+  gross_yield_pct: {
+    id: 'gross_yield_pct', label: 'modeled gross rental yield', shortLabel: 'gross yield',
+    ast: ['col', 'gross_yield_pct'], requiredPositiveCols: ['gross_yield_pct'], validRange: [0.1, 28],
+    isRatio: false, isPctPoints: true, anomalyNote: '>28% yield roll outliers', missingReason: 'public valuation/rent yield figures', sliders: [],
+    fmt: v => v.toFixed(2) + '%', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts'
+  },
+  hud_rent_mo: {
+    id: 'hud_rent_mo', label: 'modeled monthly HUD rent', shortLabel: 'monthly rent',
+    ast: ['col', 'hud_rent_mo'], requiredPositiveCols: ['hud_rent_mo'],
+    isRatio: false, isPctPoints: false, missingReason: 'modeled HUD rent figures', sliders: [],
+    fmt: v => fmtMoney(v) + '/mo', fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)) + '/mo'
+  },
+  est_equity_pct: {
+    id: 'est_equity_pct', label: 'estimated equity', shortLabel: 'equity',
+    ast: ['col', 'est_equity_pct'], requiredPositiveCols: ['est_equity_pct'],
+    isRatio: false, isPctPoints: true, missingReason: 'estimated equity percentages', sliders: [],
+    fmt: v => v.toFixed(1) + '%', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts'
+  },
+  ownership_years: {
+    id: 'ownership_years', label: 'ownership tenure', shortLabel: 'tenure',
+    ast: ['col', 'ownership_years'], requiredPositiveCols: ['ownership_years'],
+    isRatio: false, isPctPoints: false, missingReason: 'public recording-date / tenure history', sliders: [],
+    fmt: v => v.toFixed(1) + ' yrs', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' yrs'
+  },
+  lot_sqft: {
+    id: 'lot_sqft', label: 'lot size', shortLabel: 'lot sqft',
+    ast: ['col', 'lot_sqft'], requiredPositiveCols: ['lot_sqft'],
+    isRatio: false, isPctPoints: false, missingReason: 'parcel lot square footage', sliders: [],
+    fmt: v => Math.round(v).toLocaleString() + ' sqft', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft'
+  },
+  sqft: {
+    id: 'sqft', label: 'living square footage', shortLabel: 'living sqft',
+    ast: ['col', 'sqft'], requiredPositiveCols: ['sqft'], minColFloor: { sqft: 250 },
+    isRatio: false, isPctPoints: false, anomalyNote: 'assessor placeholder living area (<250 sqft)', missingReason: 'building living square footage', sliders: [],
+    fmt: v => Math.round(v).toLocaleString() + ' sqft', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft'
+  },
+  beds: {
+    id: 'beds', label: 'bedroom count', shortLabel: 'beds',
+    ast: ['col', 'beds'], requiredPositiveCols: ['beds'],
+    isRatio: false, isPctPoints: false, missingReason: 'bedroom counts on public GIS', sliders: [],
+    fmt: v => v.toFixed(1) + ' beds', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' beds'
+  },
+  baths: {
+    id: 'baths', label: 'bathroom count', shortLabel: 'baths',
+    ast: ['col', 'baths'], requiredPositiveCols: ['baths'],
+    isRatio: false, isPctPoints: false, missingReason: 'bathroom counts on public GIS', sliders: [],
+    fmt: v => v.toFixed(1) + ' baths', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' baths'
+  },
+  units: {
+    id: 'units', label: 'unit count', shortLabel: 'units',
+    ast: ['col', 'units'], requiredPositiveCols: ['units'],
+    isRatio: false, isPctPoints: false, missingReason: 'unit counts', sliders: [],
+    fmt: v => v.toFixed(2) + ' units', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' units'
+  },
+  est_market_value: {
+    id: 'est_market_value', label: 'estimated market value', shortLabel: 'est. value',
+    ast: ['col', 'est_market_value'], requiredPositiveCols: ['est_market_value'],
+    isRatio: false, isPctPoints: false, missingReason: 'public market/assessed valuation figures', sliders: [],
+    fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d))
+  },
+  llc_entity_share_pct: {
+    id: 'llc_entity_share_pct', label: 'LLC / corporate entity ownership share', shortLabel: 'entity share',
+    ast: ['*', ['col', 'is_entity'], ['num', 100]], requiredPositiveCols: [],
+    requireOwnerPopulated: true,
+    isRatio: false, isPctPoints: true, missingReason: 'public owner-name records', sliders: [],
+    fmt: v => v.toFixed(1) + '%', fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts'
   }
-  if (/\b(?:gross\s+yield|rental\s+yield|yield|cap\s*rate)\b/.test(q)) {
-    return {
-      id: 'gross_yield_pct', label: 'modeled gross rental yield', shortLabel: 'gross yield', isRatio: false, isPctPoints: true,
-      anomalyNote: '>28% yield roll outliers', missingReason: 'public valuation/rent yield figures',
-      fmt: fmtPct2, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts',
-      extract: r => {
-        const y = Number(r.gross_yield_pct || 0);
-        if (y <= 0) return { state: 'missing' };
-        if (y > 28) return { state: 'anomaly' };
-        return { state: 'ok', val: y };
-      }
-    };
+};
+
+function buildCustomQuantSpec(customAst, customLabel, customUnit) {
+  const reqCols = Array.from(collectAstCols(customAst, new Set())).filter(c => !c.startsWith('is_') && c !== 'absentee_owner' && c !== 'has_lien' && c !== 'has_distress');
+  const u = customUnit || 'num';
+  const fmt = u === 'money' ? (v => fmtMoney(v))
+    : (u === 'ppsf' ? (v => '$' + Math.round(v).toLocaleString() + '/sqft')
+    : (u === 'pct' ? (v => v.toFixed(2) + '%')
+    : (u === 'yrs' ? (v => v.toFixed(1) + ' yrs') : (v => Number(v).toFixed(2)))));
+  const fmtDelta = u === 'money' ? (d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)))
+    : (u === 'ppsf' ? (d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft')
+    : (u === 'pct' ? (d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts')
+    : (d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2))));
+  return {
+    id: 'custom',
+    label: customLabel || 'custom calculated metric',
+    shortLabel: customLabel || 'custom metric',
+    ast: customAst,
+    requiredPositiveCols: reqCols,
+    minColFloor: reqCols.includes('sqft') ? { sqft: 250 } : {},
+    isRatio: false,
+    isPctPoints: u === 'pct',
+    missingReason: reqCols.length ? ('populated ' + reqCols.join(' / ').replace(/_/g, ' ')) : 'required fields',
+    sliders: [],
+    fmt,
+    fmtDelta
+  };
+}
+
+// 4-Cell Clause-Conservation & Unbound-Residual Detector (Prevents Cell 3 Silent Erasure!)
+const UNPUBLISHED_CONCEPT_RULES = [
+  { label: 'school district ratings', re: /\bschool\s*(?:district|rating|score|quality|zone|grade)s?\b/i },
+  { label: 'HOA / condo dues', re: /\b(?:hoa|homeowner\s*association|condo\s*(?:fee|due))s?\b/i },
+  { label: 'crime / neighborhood safety scores', re: /\b(?:crime|violent\s*crime|safety\s*score|police\s*calls?)\b/i },
+  { label: 'walkability / transit scores', re: /\b(?:walk\s*score|walkability|transit\s*score|bike\s*score)\b/i },
+  { label: 'swimming pools / spas', re: /\b(?:swimming\s*pool|pools?\b|hot\s*tub|spa)\b/i },
+  { label: 'interior inspection reports or photos', re: /\b(?:inspection\s*report|interior\s*(?:condition|photo|picture)|kitchen\s*remodel\s*photo|roof\s*age|hvac\s*age)\b/i },
+  { label: 'live mortgage payoff / existing loan balances', re: /\b(?:mortgage\s*balance|loan\s*(?:balance|payoff)|existing\s*interest\s*rate)\b/i },
+  { label: 'short-term rental / Airbnb occupancy', re: /\b(?:airbnb|vrbo|short[- ]term\s*rental\s*(?:revenue|occupancy)|str\s*revenue)\b/i },
+  { label: 'flood / seismic / soil engineering reports', re: /\b(?:flood\s*zone|liquefaction|seismic\s*retrofit\s*report|soil\s*report)\b/i }
+];
+
+function extractUnboundUnsupportedTerms(qLow) {
+  const found = [];
+  for (const r of UNPUBLISHED_CONCEPT_RULES) {
+    if (r.re.test(qLow)) found.push(r.label);
   }
-  if (/\b(?:monthly\s+rent|hud\s+rent|est\.?\s*rent|rent)\b/.test(q)) {
-    return {
-      id: 'hud_rent_mo', label: 'modeled monthly HUD rent', shortLabel: 'monthly rent', isRatio: false, isPctPoints: false,
-      missingReason: 'modeled HUD rent figures',
-      fmt: v => fmtMoney(v) + '/mo', fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)) + '/mo',
-      extract: r => Number(r.hud_rent_mo || 0) > 0 ? { state: 'ok', val: Number(r.hud_rent_mo) } : { state: 'missing' }
-    };
+  return found;
+}
+
+function extractInlineParamOverrides(qLow) {
+  const p = {};
+  const downM = qLow.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*down\b/);
+  if (downM) { const v = parseFloat(downM[1]) / 100; if (v >= 0.05 && v <= 1.0) p.down_pct = v; }
+  const rateRe = /(?:(?:at|and|with|rate(?:\s+of)?|interest(?:\s+rate)?(?:\s+of)?)\s*)?(\d{1,2}(?:\.\d+)?)\s*%(?!\s*(?:down|of\s+arv|arv|ceiling|mao|rehab|vacancy|opex|eq|equity|tax))/g;
+  let rm;
+  while ((rm = rateRe.exec(qLow)) !== null) {
+    const v = parseFloat(rm[1]) / 100;
+    if (v >= 0.025 && v <= 0.14) { p.rate_pct = v; break; }
   }
-  if (/\bequity\b/.test(q)) {
-    return {
-      id: 'est_equity_pct', label: 'estimated equity', shortLabel: 'equity', isRatio: false, isPctPoints: true,
-      missingReason: 'estimated equity percentages',
-      fmt: fmtPct1, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts',
-      extract: r => Number(r.est_equity_pct || 0) > 0 ? { state: 'ok', val: Number(r.est_equity_pct) } : { state: 'missing' }
-    };
+  const arvPctM = qLow.match(/(\d{2})\s*%\s*(?:of\s+)?(?:arv|ceiling|mao)\b/);
+  if (arvPctM) { const v = parseFloat(arvPctM[1]) / 100; if (v >= 0.50 && v <= 0.90) p.arv_pct = v; }
+  const rehabM = qLow.match(/rehab(?:\s+runs?|\s+at|\s+of)?\s*(\d{1,2}(?:\.\d+)?)\s*%/);
+  if (rehabM) { const v = parseFloat(rehabM[1]) / 100; if (v >= 0 && v <= 0.40) p.rehab_pct = v; }
+  const vacM = qLow.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*vacancy\b/);
+  if (vacM) { const v = parseFloat(vacM[1]) / 100; if (v >= 0 && v <= 0.30) p.vacancy_pct = v; }
+  const opexM = qLow.match(/(\d{1,2}(?:\.\d+)?)\s*%\s*opex\b/);
+  if (opexM) { const v = parseFloat(opexM[1]) / 100; if (v >= 0.05 && v <= 0.60) p.opex_pct = v; }
+  const ppsfCeilM = qLow.match(/(?:under|below|<=?|max)\s*\$?\s*(\d{3,4})\s*(?:\/|\bper\b)\s*(?:sq\.?\s*ft|sqft|sf)\b/);
+  if (ppsfCeilM) { const v = parseInt(ppsfCeilM[1], 10); if (v >= 150 && v <= 3000) p.target_max_ppsf = v; }
+  return p;
+}
+
+function resolveOperandAstFromPhrase(phrase) {
+  const s = String(phrase || '').toLowerCase().trim();
+  if (!s) return null;
+  if (/\bannual\s+(?:hud\s+|modeled\s+|gross\s+)?rent\b|\byearly\s+rent\b/.test(s)) {
+    return { ast: ['*', ['col', 'hud_rent_mo'], ['num', 12]], label: 'annual HUD rent', req: ['hud_rent_mo'], isMoney: true };
   }
-  if (/\b(?:ownership|tenure|years?\s+owned|hold\s+period|length\s+of\s+ownership)\b/.test(q)) {
-    return {
-      id: 'ownership_years', label: 'ownership tenure', shortLabel: 'tenure', isRatio: false, isPctPoints: false,
-      missingReason: 'public recording-date / tenure history',
-      fmt: fmtYrs, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' yrs',
-      extract: r => Number(r.ownership_years || 0) > 0 ? { state: 'ok', val: Number(r.ownership_years) } : { state: 'missing' }
-    };
+  if (/\b(?:monthly\s+|hud\s+)?rent\b/.test(s)) {
+    return { ast: ['col', 'hud_rent_mo'], label: 'monthly HUD rent', req: ['hud_rent_mo'], isMoney: true };
   }
-  if (/\blot\s*(?:size|sq\.?\s*ft|sqft|sf|area)\b/.test(q)) {
-    return {
-      id: 'lot_sqft', label: 'lot size', shortLabel: 'lot sqft', isRatio: false, isPctPoints: false,
-      missingReason: 'parcel lot square footage',
-      fmt: fmtSqft, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft',
-      extract: r => Number(r.lot_sqft || 0) > 0 ? { state: 'ok', val: Number(r.lot_sqft) } : { state: 'missing' }
-    };
+  if (/\bassessed(?:\s+roll)?(?:\s+value)?\b/.test(s)) {
+    return { ast: ['col', 'assessed_value'], label: 'assessed value', req: ['assessed_value'], isMoney: true };
   }
-  if (/\b(?:living\s*(?:sq\.?\s*ft|sqft|sf|area)|building\s*(?:sq\.?\s*ft|sqft|sf)|square\s*footage|sq\.?\s*ft|sqft)\b/.test(q)) {
-    return {
-      id: 'sqft', label: 'living square footage', shortLabel: 'living sqft', isRatio: false, isPctPoints: false,
-      anomalyNote: 'assessor placeholder living area (<250 sqft)', missingReason: 'building living square footage',
-      fmt: fmtSqft, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft',
-      extract: r => {
-        const s = Number(r.sqft || 0);
-        if (s <= 0) return { state: 'missing' };
-        if (s < 250) return { state: 'anomaly' };
-        return { state: 'ok', val: s };
-      }
-    };
+  if (/\b(?:est\.?\s*|estimated\s+|modeled\s+)?arv\b/.test(s)) {
+    return { ast: ['col', 'est_arv'], label: 'modeled ARV', req: ['est_arv'], isMoney: true };
   }
-  if (/\b(?:market\s+value|estimated\s+value|est\.?\s*value|home\s+value|property\s+value|value|price|worth)\b/.test(q)) {
-    return {
-      id: 'est_market_value', label: 'estimated market value', shortLabel: 'est. value', isRatio: false, isPctPoints: false,
-      missingReason: 'public market/assessed valuation figures',
-      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
-      extract: r => Number(r.est_market_value || 0) > 0 ? { state: 'ok', val: Number(r.est_market_value) } : { state: 'missing' }
-    };
+  if (/\brehab\b/.test(s)) {
+    return { ast: ['col', 'est_rehab'], label: 'modeled rehab', req: ['est_rehab'], isMoney: true };
+  }
+  if (/\b(?:70%\s*)?(?:mao|offer\s+ceiling)\b/.test(s)) {
+    return { ast: ['col', 'mao_70'], label: '70% MAO ceiling', req: ['mao_70'], isMoney: true };
+  }
+  if (/\blot\s*(?:size|sq\.?\s*ft|sqft|sf|area)\b/.test(s)) {
+    return { ast: ['col', 'lot_sqft'], label: 'lot sqft', req: ['lot_sqft'], isMoney: false };
+  }
+  if (/\b(?:living\s+|building\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*footage)\b/.test(s)) {
+    return { ast: ['col', 'sqft'], label: 'living sqft', req: ['sqft'], isMoney: false, minFloor: { sqft: 250 } };
+  }
+  if (/\b(?:units?|doors?)\b/.test(s)) {
+    return { ast: ['max', ['col', 'units'], ['num', 1]], label: 'units', req: ['units'], isMoney: false };
+  }
+  if (/\bpermit\s+value\b|\bmax\s+permit\b/.test(s)) {
+    return { ast: ['col', 'max_permit_val'], label: 'max permit value', req: ['max_permit_val'], isMoney: true };
+  }
+  if (/\b(?:market\s+value|estimated\s+value|est\.?\s*value|property\s+value|home\s+value|value|price)\b/.test(s)) {
+    return { ast: ['col', 'est_market_value'], label: 'estimated market value', req: ['est_market_value'], isMoney: true };
   }
   return null;
 }
 
-function computeMetricGroupSummary(groupName, rows, spec) {
+function compileLocalBinaryFormulaSpec(qLow) {
+  const hasExplicitBinaryAlgebra = /\b(?:divided\s+by|multiplied\s+by|ratio\s+of)\b/.test(qLow) || /\bminus\b/.test(qLow);
+  const hasParenthesizedSubExpr = /[()]/.test(qLow) && hasExplicitBinaryAlgebra;
+  if (hasParenthesizedSubExpr) return 'ESCALATE_CUSTOM';
+  const divM = qLow.match(/(?:ratio\s+of\s+)?([a-z0-9\.\s%-]{3,38}?)\s+(?:divided\s+by|over)\s+([a-z0-9\.\s%-]{3,38}?)(?:\s+(?:in|across|for|by|vs|versus|compared)|[?.!,]|$)/) ||
+               qLow.match(/ratio\s+of\s+([a-z0-9\.\s%-]{3,38}?)\s+to\s+([a-z0-9\.\s%-]{3,38}?)(?:\s+(?:in|across|for|by|vs|versus|compared)|[?.!,]|$)/);
+  if (divM) {
+    const lhs = resolveOperandAstFromPhrase(divM[1]);
+    const rhs = resolveOperandAstFromPhrase(divM[2]);
+    if (lhs && rhs && JSON.stringify(lhs.ast) !== JSON.stringify(rhs.ast)) {
+      const asPct = lhs.isMoney && rhs.isMoney;
+      const ast = asPct ? ['*', ['/', lhs.ast, rhs.ast], ['num', 100]] : ['/', lhs.ast, rhs.ast];
+      const spec = buildCustomQuantSpec(ast, `${lhs.label} / ${rhs.label}`, asPct ? 'pct' : 'num');
+      spec.requiredPositiveCols = Array.from(new Set((lhs.req || []).concat(rhs.req || [])));
+      spec.minColFloor = Object.assign({}, lhs.minFloor || {}, rhs.minFloor || {});
+      spec.isRatio = true;
+      spec.weightedNumAst = asPct ? ['*', lhs.ast, ['num', 100]] : lhs.ast;
+      spec.weightedDenAst = rhs.ast;
+      spec.weightedLabel = 'dollar-weighted';
+      return spec;
+    }
+    return 'ESCALATE_CUSTOM';
+  }
+  const diffM = qLow.match(/([a-z0-9\.\s%-]{3,34}?)\s+minus\s+([a-z0-9\.\s%-]{3,34}?)(?:\s+(?:in|across|for|by|vs|versus|compared)|[?.!,]|$)/);
+  if (diffM) {
+    const lhs = resolveOperandAstFromPhrase(diffM[1]);
+    const rhs = resolveOperandAstFromPhrase(diffM[2]);
+    if (lhs && rhs && lhs.isMoney && rhs.isMoney) {
+      const spec = buildCustomQuantSpec(['-', lhs.ast, rhs.ast], `${lhs.label} minus ${rhs.label}`, 'money');
+      spec.requiredPositiveCols = Array.from(new Set((lhs.req || []).concat(rhs.req || [])));
+      return spec;
+    }
+    return 'ESCALATE_CUSTOM';
+  }
+  if (hasExplicitBinaryAlgebra) return 'ESCALATE_CUSTOM';
+  return null;
+}
+
+function detectAnalyticalMetricSpec(qLow) {
+  const q = String(qLow || '').toLowerCase();
+  const customBin = compileLocalBinaryFormulaSpec(q);
+  if (customBin === 'ESCALATE_CUSTOM') return null;
+  if (customBin) return customBin;
+  const hasPerSqftCue = /(?:(?:value|price|worth|cost|arv|rent|\$)\s*(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|\bppsf\b|\$\s*\/\s*(?:sq\.?\s*ft|sqft|sf)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+(?:value|price|worth|rent|arv))/.test(q);
+  const hasPerDoorCue = /(?:(?:value|price|worth|cost|rent|\$)\s*(?:\/|\bper\b)\s*(?:unit|door)s?|per[- ](?:unit|door)\s+(?:price|value|cost|rent))/.test(q);
+  const hasQuantModelCue = /\b(?:net\s+cap(?:\s+rate)?|cap\s+rate|cash[- ]on[- ]cash|coc\s+return|dscr|debt\s+service\s+coverage|monthly\s+cash\s*flow|net\s+cash\s*flow|flip\s+(?:headroom|spread|margin)|prop\s*13\s+(?:gap|discount|basis\s+gap)|floor[- ]area\s+ratio|\bfar\b)\b/.test(q);
+  const hasStatCue = /\b(?:average|avg|mean|median)\b/.test(q);
+  const hasCompareCue = /\b(?:how\s+does\s+.*\bdiffer|how\s+do\s+.*\bdiffer|how\s+do\s+.*\b(?:compare|stack\s+up|pencil)|differ(?:s|ence)?\s+(?:from|between)|compare|comparison|versus|\bvs\.?\b|higher\s+or\s+lower|how\s+much\s+(?:higher|lower|more|less))\b/.test(q);
+  const hasWhatIsMetricCue = /\b(?:what'?s\s+the|what\s+is\s+the|what\s+are\s+the)\b/.test(q) && (hasPerSqftCue || hasPerDoorCue || hasQuantModelCue || hasStatCue || hasCompareCue);
+
+  if (!hasPerSqftCue && !hasPerDoorCue && !hasQuantModelCue && !hasStatCue && !hasCompareCue && !hasWhatIsMetricCue) return null;
+  if (/(propstream|batchleads|datasift|investorbase)/.test(q)) return null;
+  if (/(all\s*10|every\s*county|all\s*counties)/.test(q) && /(tax\s*flag|tax\s*status|foreclos|nod|probate|bankrupt|distress|delinquen|inspection)/.test(q)) return null;
+  if (/absentee/.test(q) && !hasPerSqftCue && !hasPerDoorCue && !hasQuantModelCue && !/\b(?:value|price|worth|rent|yield|arv|sqft|sq\s*ft|lot|equity|tenure|ownership)\b/.test(q)) return null;
+  if (isRankingQuestion(q) && !hasCompareCue && !hasPerSqftCue && !hasPerDoorCue && !hasQuantModelCue && !hasStatCue) return null;
+
+  if (/\bcash[- ]on[- ]cash\b|\bcoc\s+return\b/.test(q)) return QUANT_DERIVATION_LIBRARY.cash_on_cash_pct;
+  if (/\bdscr\b|debt\s+service\s+coverage/.test(q)) return QUANT_DERIVATION_LIBRARY.dscr_ratio;
+  if (/\b(?:monthly|net)\s+cash\s*flow\b/.test(q) || (/\bcash\s*flow\b/.test(q) && /\b(?:down|rate|%)\b/.test(q))) return QUANT_DERIVATION_LIBRARY.monthly_cashflow;
+  if (/\bnet\s+cap\b|\bcap\s+rate\b/.test(q)) return QUANT_DERIVATION_LIBRARY.net_cap_rate;
+  if (/\bflip\s+(?:headroom|spread|margin)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.mao_flip_headroom;
+  if (/\bprop\s*13\s+(?:gap|discount|basis)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.prop13_tax_gap;
+  if (/\brent\s*(?:\/|\bper\b)\s*(?:unit|door)s?|per[- ](?:unit|door)\s+rent\b/.test(q)) return QUANT_DERIVATION_LIBRARY.rent_per_door;
+  if (hasPerDoorCue) return QUANT_DERIVATION_LIBRARY.price_per_door;
+  if (/\bfloor[- ]area\s+ratio\b|\bfar\b/.test(q)) return QUANT_DERIVATION_LIBRARY.far_lot_coverage;
+  if (/\barv\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+arv\b/.test(q)) return QUANT_DERIVATION_LIBRARY.arv_per_sqft;
+  if (/\brent\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+rent\b/.test(q)) return QUANT_DERIVATION_LIBRARY.rent_per_sqft;
+  if (/(?:value|price|worth|cost|\$)\s*(?:\/|\bper\b)\s*lot\s*(?:sq\.?\s*ft|sqft|sf|square\s*foot)/.test(q)) return QUANT_DERIVATION_LIBRARY.value_per_lot_sqft;
+  if (hasPerSqftCue) return QUANT_DERIVATION_LIBRARY.value_per_sqft;
+  if (/\bassessed\s+value\b|\bassessed\b/.test(q)) return QUANT_DERIVATION_LIBRARY.assessed_value;
+  if (/\barv\b/.test(q)) return QUANT_DERIVATION_LIBRARY.est_arv;
+  if (/\brehab\b/.test(q)) return QUANT_DERIVATION_LIBRARY.est_rehab;
+  if (/\b(?:70%\s*(?:offer\s*)?ceiling|offer\s*ceiling|mao)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.mao_70;
+  if (/\b(?:gross\s+yield|rental\s+yield|yield)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.gross_yield_pct;
+  if (/\b(?:monthly\s+rent|hud\s+rent|est\.?\s*rent|rent)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.hud_rent_mo;
+  if (/\bequity\b/.test(q)) return QUANT_DERIVATION_LIBRARY.est_equity_pct;
+  if (/\b(?:ownership|tenure|years?\s+owned|hold\s+period|length\s+of\s+ownership)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.ownership_years;
+  if (/\blot\s*(?:size|sq\.?\s*ft|sqft|sf|area)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.lot_sqft;
+  if (/\b(?:living\s*(?:sq\.?\s*ft|sqft|sf|area)|building\s*(?:sq\.?\s*ft|sqft|sf)|square\s*footage|sq\.?\s*ft|sqft)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.sqft;
+  if (/\b(?:bedrooms?|beds?)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.beds;
+  if (/\b(?:bathrooms?|baths?)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.baths;
+  if (/\b(?:llc|entity)\s+share\b/.test(q)) return QUANT_DERIVATION_LIBRARY.llc_entity_share_pct;
+  if (/\b(?:market\s+value|estimated\s+value|est\.?\s*value|home\s+value|property\s+value|value|price|worth)\b/.test(q)) return QUANT_DERIVATION_LIBRARY.est_market_value;
+  return null;
+}
+
+function evaluateQuantRowOnSpec(r, spec, effParams) {
+  if (spec.requireOwnerPopulated && !String(r.owner_name || '').trim()) {
+    return { state: 'missing' };
+  }
+  const reqPos = spec.requiredPositiveCols || [];
+  for (let i = 0; i < reqPos.length; i++) {
+    const cv = readSafeParcelCol(r, reqPos[i]);
+    if (!Number.isFinite(cv) || cv <= 0) return { state: 'missing' };
+  }
+  if (spec.minColFloor) {
+    for (const [ck, floorVal] of Object.entries(spec.minColFloor)) {
+      const cv = readSafeParcelCol(r, ck);
+      if (cv > 0 && cv < floorVal) return { state: 'anomaly' };
+    }
+  }
+  const val = evalSafeQuantAst(spec.ast, r, effParams, 0);
+  if (!Number.isFinite(val)) return { state: 'missing' };
+  if (Array.isArray(spec.validRange) && (val < spec.validRange[0] || val > spec.validRange[1])) {
+    return { state: 'anomaly' };
+  }
+  const num = spec.weightedNumAst ? evalSafeQuantAst(spec.weightedNumAst, r, effParams, 0) : 0;
+  const den = spec.weightedDenAst ? evalSafeQuantAst(spec.weightedDenAst, r, effParams, 0) : 0;
+  const passesThreshold = typeof spec.thresholdFn === 'function' ? Boolean(spec.thresholdFn(val, effParams)) : false;
+  return { state: 'ok', val, num, den, passesThreshold };
+}
+
+function computeMetricGroupSummary(groupName, rows, spec, params) {
+  const effParams = Object.assign({}, QUANT_DEFAULT_PARAMS, params || {});
   const vals = [];
-  let sumVal = 0, sumNum = 0, sumDen = 0, missingCount = 0, anomalyCount = 0;
+  let sumVal = 0, sumNum = 0, sumDen = 0, missingCount = 0, anomalyCount = 0, thresholdHits = 0;
   for (const r of rows) {
-    const ex = spec.extract(r);
+    const ex = evaluateQuantRowOnSpec(r, spec, effParams);
     if (!ex || ex.state === 'missing') { missingCount++; continue; }
     if (ex.state === 'anomaly') { anomalyCount++; continue; }
     vals.push(ex.val);
     sumVal += ex.val;
+    if (ex.passesThreshold) thresholdHits++;
     if (spec.isRatio) { sumNum += (ex.num || 0); sumDen += (ex.den || 0); }
   }
   vals.sort((a, b) => a - b);
@@ -4117,6 +4633,7 @@ function computeMetricGroupSummary(groupName, rows, spec) {
     validCount: n,
     missingCount,
     anomalyCount,
+    thresholdHits,
     mean,
     median,
     weighted
@@ -4137,22 +4654,31 @@ function describeCountyGisCoverageGap(county, spec) {
   return `public county GIS omits ${spec.missingReason} on these parcels unless an external CSV is imported`;
 }
 
-function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedProp) {
-  const explicitPivot = hasExplicitSearchPivotVerb(qLow);
-  const hasCompareOrAvg = /\b(?:average|avg|mean|median|differ|difference|compare|comparison|versus|\bvs\.?\b)\b/.test(qLow) ||
-                          /(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|\bppsf\b/.test(qLow);
-  if (explicitPivot && !hasCompareOrAvg) return null;
+function buildQuantTunerPayload(spec, effParams, contextObj) {
+  const sliderKeys = Array.isArray(spec.sliders) ? spec.sliders.filter(k => QUANT_SLIDER_DEFS[k]) : [];
+  if (!sliderKeys.length) return null;
+  const cleanP = {};
+  for (const k of Object.keys(QUANT_DEFAULT_PARAMS)) {
+    cleanP[k] = Number.isFinite(Number(effParams[k])) ? Number(effParams[k]) : QUANT_DEFAULT_PARAMS[k];
+  }
+  return {
+    presetId: spec.id,
+    sliderKeys,
+    params: cleanP,
+    defaultParams: Object.assign({}, cleanP),
+    context: contextObj
+  };
+}
 
-  const spec = detectAnalyticalMetricSpec(qLow);
-  if (!spec) return null;
-
-  const asksAboutCurrentReport = /\b(this list|this report|this dataset|these listings|these properties|these rows|in this set|here|this set|for this list|from this list)\b/.test(qLow);
-  const asksAllCounties = /\b(all\s*10|every\s*county|all\s*counties|each\s*county|by\s+county|across\s+counties)\b/.test(qLow);
-  const wantsComparison = /\b(differ|difference|compare|comparison|versus|\bvs\.?\b|against|than\s+that\s+of|relative\s+to|across|by\s+county)\b/.test(qLow);
-  const namedCounties = (parsed && parsed.criteria && Array.isArray(parsed.criteria.counties)) ? parsed.criteria.counties.slice() : [];
-  const namedCity = (parsed && parsed.criteria && parsed.criteria.city) ? String(parsed.criteria.city) : '';
-  const namedZip = (parsed && parsed.criteria && parsed.criteria.zip) ? String(parsed.criteria.zip) : '';
-
+function runParcelCalculator(calcContext, overrideParams) {
+  const ctx = calcContext || {};
+  const spec = ctx.customSpec
+    ? ctx.customSpec
+    : ((ctx.presetId === 'custom' && ctx.customAst)
+        ? buildCustomQuantSpec(ctx.customAst, ctx.customLabel, ctx.customUnit)
+        : (QUANT_DERIVATION_LIBRARY[ctx.presetId] || QUANT_DERIVATION_LIBRARY.value_per_sqft));
+  const effParams = Object.assign({}, QUANT_DEFAULT_PARAMS, ctx.params || {}, overrideParams || {});
+  const nonLoc = normalizeFilterSpec(ctx.nonLocCriteria || {});
   const fmtPctDiff = (val, base) => {
     if (!(base > 0)) return '';
     const pct = ((val - base) / base) * 100;
@@ -4163,8 +4689,172 @@ function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedPro
     const pStr = spec.isPctPoints ? '' : fmtPctDiff(val, base);
     return pStr ? `${dStr}, ${pStr}` : dStr;
   };
+  const sliceQualifier = ctx.sliceQualifier || '';
+  const hasThresholdLine = Boolean(typeof spec.thresholdFn === 'function' && (overrideParams || (ctx.userTouchedThreshold)));
 
-  // Determine filter qualifiers (e.g., SFR vs 2-4 unit, LLC, absentee) if included in the analytical question
+  // Active assumptions note for parameterized financial models (net cap, cash-on-cash, DSCR, monthly cash flow, custom MAO)
+  let assumptionSummary = '';
+  if (spec.id === 'net_cap_rate') {
+    assumptionSummary = ` (assuming ${(effParams.prop13_tax_pct * 100).toFixed(2)}% Prop 13 tax reset, ${Math.round(effParams.opex_pct * 100)}% opex, ${Math.round(effParams.vacancy_pct * 100)}% vacancy)`;
+  } else if (spec.id === 'cash_on_cash_pct' || spec.id === 'dscr_ratio' || spec.id === 'monthly_cashflow') {
+    assumptionSummary = ` (at ${Math.round(effParams.down_pct * 100)}% down, ${(effParams.rate_pct * 100).toFixed(2)}% rate, 30-yr fixed, ${Math.round(effParams.opex_vac_pct * 100)}% opex+vacancy, ${(effParams.prop13_tax_pct * 100).toFixed(2)}% Prop 13 tax)`;
+  } else if (spec.id === 'mao_flip_headroom' || spec.id === 'mao_70') {
+    if (Math.round(effParams.arv_pct * 100) !== 70 || Math.round(effParams.rehab_pct * 100) !== 12 || spec.id === 'mao_flip_headroom') {
+      assumptionSummary = ` (at ${Math.round(effParams.arv_pct * 100)}% ARV ceiling, ${Math.round(effParams.rehab_pct * 100)}% rehab budget)`;
+    }
+  }
+
+  if (ctx.mode === 'multi_county' && Array.isArray(ctx.targetCounties) && ctx.targetCounties.length >= 2) {
+    const basePool = ctx.useActiveRowsPool ? FILTERED : DATA;
+    const hasNonLoc = Object.keys(nonLoc).length > 0;
+    const buckets = new Map(ctx.targetCounties.map(c => [c.toLowerCase(), []]));
+    for (let i = 0; i < basePool.length; i++) {
+      const r = basePool[i];
+      const bucket = buckets.get(String(r.county || '').toLowerCase());
+      if (!bucket) continue;
+      if (hasNonLoc) {
+        let ok = true;
+        for (const [fk, fv] of Object.entries(nonLoc)) {
+          if (!rowMatchesConstraint(r, fk, fv)) { ok = false; break; }
+        }
+        if (!ok) continue;
+      }
+      bucket.push(r);
+    }
+    const summaries = ctx.targetCounties.map(cty => {
+      const cRows = buckets.get(cty.toLowerCase()) || [];
+      return computeMetricGroupSummary(cty, cRows, spec, effParams);
+    });
+
+    const explicitAnchor = ctx.anchorGroup
+      ? (summaries.find(s => s.group.toLowerCase() === String(ctx.anchorGroup).toLowerCase()) || summaries[0])
+      : (!ctx.asksAllCounties ? summaries[0] : null);
+    const anchor = (explicitAnchor && explicitAnchor.validCount > 0)
+      ? explicitAnchor
+      : (ctx.asksAllCounties ? null : summaries.find(s => s.validCount > 0) || null);
+
+    const lines = [];
+    if (Array.isArray(ctx.unboundTerms) && ctx.unboundTerms.length) {
+      lines.push(`Public county GIS rolls do not include ${ctx.unboundTerms.join(' or ')} unless an external CSV is imported — here is the verified ${spec.label} comparison from the on-hand parcel records:`);
+    }
+    if (explicitAnchor && explicitAnchor.validCount === 0) {
+      lines.push(
+        `In ${explicitAnchor.group} County${sliceQualifier}, ${spec.label} is unavailable on the public roll (0 of ${explicitAnchor.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(explicitAnchor.group, spec)}).`
+      );
+    } else if (anchor) {
+      const wPart = (spec.isRatio && anchor.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(anchor.weighted)}` : '';
+      const missPart = anchor.missingCount > 0 ? `; ${anchor.missingCount.toLocaleString()} of ${anchor.totalRows.toLocaleString()} rows omit ${spec.missingReason}` : '';
+      const thPart = (typeof spec.thresholdFn === 'function' && (hasThresholdLine || spec.id !== 'value_per_sqft'))
+        ? ` — ${anchor.thresholdHits.toLocaleString()} listings (${pct1(anchor.thresholdHits, anchor.validCount)}%) ${spec.thresholdLabel(effParams)}`
+        : '';
+      lines.push(
+        `In ${anchor.group} County${sliceQualifier}${assumptionSummary}, average ${spec.label} is ${spec.fmt(anchor.mean)} across ${anchor.validCount.toLocaleString()} populated listings (median ${spec.fmt(anchor.median)}${wPart}${missPart})${thPart}.`
+      );
+    } else {
+      lines.push(`Across the selected counties${sliceQualifier}, 0 listings carry populated ${spec.label} figures on the public county GIS roll.`);
+    }
+
+    const others = anchor ? summaries.filter(s => s.group !== anchor.group) : summaries.slice().sort((a, b) => b.median - a.median);
+    if (others.length) {
+      const bulletLines = others.map(s => {
+        if (s.totalRows === 0) return `• ${s.group} County: 0 matching listings in dataset.`;
+        if (s.validCount === 0) {
+          return `• ${s.group} County: unavailable in public GIS (0 of ${s.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(s.group, spec)}).`;
+        }
+        const wBit = (spec.isRatio && s.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(s.weighted)}` : '';
+        const thBit = (typeof spec.thresholdFn === 'function' && (hasThresholdLine || !['value_per_sqft', 'price_per_door'].includes(spec.id)))
+          ? ` · ${s.thresholdHits.toLocaleString()} (${pct1(s.thresholdHits, s.validCount)}%) ${spec.thresholdLabel(effParams)}`
+          : '';
+        if (anchor && anchor.validCount > 0) {
+          return `• ${s.group} County: ${spec.fmt(s.mean)} mean (${fmtDiffPair(s.mean, anchor.mean)} vs. ${anchor.group}) and ${spec.fmt(s.median)} median (${fmtDiffPair(s.median, anchor.median)} vs. ${anchor.group}${wBit}) across ${s.validCount.toLocaleString()} valid of ${s.totalRows.toLocaleString()} listings${thBit}.`;
+        }
+        return `• ${s.group} County: ${spec.fmt(s.mean)} mean · ${spec.fmt(s.median)} median${wBit} (${s.validCount.toLocaleString()}/${s.totalRows.toLocaleString()} populated)${thBit}.`;
+      });
+      lines.push((anchor ? `How ${anchor.group} compares against the other requested counties:` : `County breakdown (${spec.label}${assumptionSummary}):`) + '\n' + bulletLines.join('\n'));
+    }
+
+    const anomalyNotes = summaries.filter(s => s.anomalyCount > 0).map(s => `${s.anomalyCount} in ${s.group}`);
+    const skewed = summaries.filter(s => s.validCount >= 10 && s.median > 0 && s.mean >= s.median * 1.22);
+    const footBits = [];
+    if (anomalyNotes.length && spec.anomalyNote) {
+      footBits.push(`Roll-hygiene note: excluded ${anomalyNotes.join(' and ')} row(s) with ${spec.anomalyNote} so roll artifacts don't distort the county means.`);
+    }
+    if (skewed.length) {
+      footBits.push(`Upper-tail luxury/coastal skew pulls the arithmetic mean well above the median in ${skewed.map(s => s.group).join(' and ')}, so median ${spec.shortLabel} is the cleaner baseline for typical 1–4 unit underwriting.`);
+    }
+    if (footBits.length) lines.push(footBits.join(' '));
+    if (ctx.pullTailNote) lines.push(ctx.pullTailNote);
+
+    return {
+      text: lines.join('\n\n'),
+      summaries,
+      specId: spec.id,
+      params: effParams
+    };
+  }
+
+  // Single scope (single county/city/ZIP or active filtered slice)
+  const singlePool = ctx.singleFilterSpec
+    ? filterParcels(normalizeFilterSpec(ctx.singleFilterSpec), DATA).matchedRows
+    : (Object.keys(nonLoc).length ? filterParcels(nonLoc, FILTERED).matchedRows : FILTERED);
+  const scopeLabel = ctx.scopeLabel || 'the active report slice';
+  const st = computeMetricGroupSummary(scopeLabel, singlePool, spec, effParams);
+
+  if (st.totalRows === 0) {
+    return { text: `0 listings match ${scopeLabel}.`, summaries: [st], specId: spec.id, params: effParams };
+  }
+  if (st.validCount === 0) {
+    const gapWhy = ctx.singleCountyName
+      ? describeCountyGisCoverageGap(ctx.singleCountyName, spec)
+      : `public county GIS omits ${spec.missingReason} on these rows unless an external CSV is imported`;
+    return {
+      text: `In ${scopeLabel}, ${spec.label} is unavailable on the public roll (0 of ${st.totalRows.toLocaleString()} listings populated — ${gapWhy}).`,
+      summaries: [st],
+      specId: spec.id,
+      params: effParams
+    };
+  }
+
+  const unboundPrefix = (Array.isArray(ctx.unboundTerms) && ctx.unboundTerms.length)
+    ? `Public county GIS omits ${ctx.unboundTerms.join(' and ')} unless a CSV is imported. From the verified parcel columns, in `
+    : 'In ';
+  const wPart = (spec.isRatio && st.weighted > 0) ? `, ${spec.weightedLabel} ${spec.fmt(st.weighted)}` : '';
+  const missPart = st.missingCount > 0 ? ` (${st.missingCount.toLocaleString()} of ${st.totalRows.toLocaleString()} rows omit ${spec.missingReason})` : '';
+  const thPart = (typeof spec.thresholdFn === 'function' && (hasThresholdLine || !['value_per_sqft', 'price_per_door'].includes(spec.id)))
+    ? ` ${st.thresholdHits.toLocaleString()} listings (${pct1(st.thresholdHits, st.validCount)}%) are ${spec.thresholdLabel(effParams)}.`
+    : '';
+  const anomPart = (st.anomalyCount > 0 && spec.anomalyNote) ? ` Excluded ${st.anomalyCount} roll-artifact row(s) with ${spec.anomalyNote}.` : '';
+  const pullTail = ctx.pullTailNote ? (' ' + ctx.pullTailNote) : '';
+
+  return {
+    text: `${unboundPrefix}${scopeLabel}${assumptionSummary}, average ${spec.label} is ${spec.fmt(st.mean)} and median is ${spec.fmt(st.median)}${wPart} across ${st.validCount.toLocaleString()} populated listings${missPart}.${thPart}${anomPart}${pullTail}`,
+    summaries: [st],
+    specId: spec.id,
+    params: effParams
+  };
+}
+
+function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedProp) {
+  const explicitPivot = hasExplicitSearchPivotVerb(qLow);
+  const hasCompareOrQuant = /\b(?:average|avg|mean|median|differ|difference|compare|comparison|versus|\bvs\.?\b|net\s+cap|cap\s+rate|cash[- ]on[- ]cash|dscr|monthly\s+cash\s*flow|flip\s+headroom|prop\s*13\s+gap)\b/.test(qLow) ||
+                            /(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot|unit|door)|\bppsf\b/.test(qLow);
+  if (explicitPivot && !hasCompareOrQuant) return null;
+
+  const spec = detectAnalyticalMetricSpec(qLow);
+  if (!spec) return null;
+
+  const inlineParams = extractInlineParamOverrides(qLow);
+  const effParams = Object.assign({}, QUANT_DEFAULT_PARAMS, inlineParams);
+  const unboundTerms = extractUnboundUnsupportedTerms(qLow);
+  const userTouchedThreshold = Object.prototype.hasOwnProperty.call(inlineParams, 'target_max_ppsf') || Object.prototype.hasOwnProperty.call(inlineParams, 'target_max_door');
+
+  const asksAboutCurrentReport = /\b(this list|this report|this dataset|these listings|these properties|these rows|in this set|here|this set|for this list|from this list)\b/.test(qLow);
+  const asksAllCounties = /\b(all\s*10|every\s*county|all\s*counties|each\s*county|by\s+county|across\s+counties)\b/.test(qLow);
+  const wantsComparison = /\b(differ|difference|compare|comparison|versus|\bvs\.?\b|against|than\s+that\s+of|relative\s+to|across|by\s+county|stack\s+up)\b/.test(qLow);
+  const namedCounties = (parsed && parsed.criteria && Array.isArray(parsed.criteria.counties)) ? parsed.criteria.counties.slice() : [];
+  const namedCity = (parsed && parsed.criteria && parsed.criteria.city) ? String(parsed.criteria.city) : '';
+  const namedZip = (parsed && parsed.criteria && parsed.criteria.zip) ? String(parsed.criteria.zip) : '';
+
   const nonLocCriteria = Object.assign({}, (parsed && parsed.criteria) || {});
   delete nonLocCriteria.counties;
   const qualifierBits = [];
@@ -4174,20 +4864,17 @@ function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedPro
   if (nonLocCriteria.absenteeOnly) qualifierBits.push('absentee');
   const sliceQualifier = qualifierBits.length ? ` (${qualifierBits.join(', ')})` : '';
 
-  // Case A: Multi-county comparison (named 2+ counties, or "all 10 / by county", or "compare across counties" on multi-county active slice)
   let targetCounties = [];
-  let sourcePool = activeRows;
+  let useActiveRowsPool = false;
   let syncTableToNamedCounties = false;
 
   if (!asksAboutCurrentReport && (namedCounties.length >= 2 || asksAllCounties)) {
-    const baseFiltered = filterParcels(nonLocCriteria, DATA);
-    sourcePool = baseFiltered.matchedRows;
     targetCounties = asksAllCounties ? ALL_COUNTIES.slice() : namedCounties;
     syncTableToNamedCounties = Boolean(!focusedProp && !asksAllCounties && namedCounties.length >= 2);
-  } else if ((wantsComparison && !namedCity && !namedZip)) {
+  } else if (wantsComparison && !namedCity && !namedZip) {
     const presentCounties = Array.from(new Set(activeRows.map(r => r.county).filter(Boolean)));
     if (presentCounties.length >= 2) {
-      sourcePool = activeRows;
+      useActiveRowsPool = true;
       targetCounties = namedCounties.length >= 1
         ? namedCounties.concat(presentCounties.filter(c => !namedCounties.includes(c)))
         : presentCounties;
@@ -4195,65 +4882,32 @@ function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedPro
   }
 
   if (targetCounties.length >= 2) {
-    const summaries = targetCounties.map(cty => {
-      const cRows = sourcePool.filter(r => String(r.county || '').toLowerCase() === cty.toLowerCase());
-      return computeMetricGroupSummary(cty, cRows, spec);
-    });
-
-    const explicitAnchor = (!asksAllCounties && namedCounties.length >= 2) ? summaries[0] : null;
-    const anchor = (explicitAnchor && explicitAnchor.validCount > 0)
-      ? explicitAnchor
-      : (asksAllCounties ? null : summaries.find(s => s.validCount > 0) || null);
-
-    const lines = [];
-    if (explicitAnchor && explicitAnchor.validCount === 0) {
-      lines.push(
-        `In ${explicitAnchor.group} County${sliceQualifier}, ${spec.label} is unavailable on the public roll (0 of ${explicitAnchor.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(explicitAnchor.group, spec)}).`
-      );
-    } else if (anchor) {
-      const wPart = (spec.isRatio && anchor.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(anchor.weighted)}` : '';
-      const missPart = anchor.missingCount > 0 ? `; ${anchor.missingCount.toLocaleString()} of ${anchor.totalRows.toLocaleString()} rows omit ${spec.missingReason}` : '';
-      lines.push(
-        `In ${anchor.group} County${sliceQualifier}, average ${spec.label} is ${spec.fmt(anchor.mean)} across ${anchor.validCount.toLocaleString()} populated listings (median ${spec.fmt(anchor.median)}${wPart}${missPart}).`
-      );
-    } else {
-      lines.push(`Across the selected counties${sliceQualifier}, 0 listings carry populated ${spec.label} figures on the public county GIS roll.`);
-    }
-
-    const others = anchor ? summaries.filter(s => s.group !== anchor.group) : summaries.slice().sort((a, b) => b.median - a.median);
-    if (others.length) {
-      const bulletLines = others.map(s => {
-        if (s.totalRows === 0) {
-          return `• ${s.group} County: 0 matching listings in dataset.`;
-        }
-        if (s.validCount === 0) {
-          return `• ${s.group} County: unavailable in public GIS (0 of ${s.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(s.group, spec)}).`;
-        }
-        const wBit = (spec.isRatio && s.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(s.weighted)}` : '';
-        if (anchor && anchor.validCount > 0) {
-          return `• ${s.group} County: ${spec.fmt(s.mean)} mean (${fmtDiffPair(s.mean, anchor.mean)} vs. ${anchor.group}) and ${spec.fmt(s.median)} median (${fmtDiffPair(s.median, anchor.median)} vs. ${anchor.group}${wBit}) across ${s.validCount.toLocaleString()} valid of ${s.totalRows.toLocaleString()} listings.`;
-        }
-        return `• ${s.group} County: ${spec.fmt(s.mean)} mean · ${spec.fmt(s.median)} median${wBit} (${s.validCount.toLocaleString()}/${s.totalRows.toLocaleString()} populated).`;
-      });
-      lines.push((anchor ? `How ${anchor.group} compares against the other requested counties:` : `County breakdown (${spec.label}):`) + '\n' + bulletLines.join('\n'));
-    }
-
-    const anomalyNotes = summaries.filter(s => s.anomalyCount > 0).map(s => `${s.anomalyCount} in ${s.group}`);
-    const skewed = summaries.filter(s => s.validCount >= 10 && s.mean >= s.median * 1.22);
-    const footBits = [];
-    if (anomalyNotes.length && spec.anomalyNote) {
-      footBits.push(`Roll-hygiene note: excluded ${anomalyNotes.join(' and ')} row(s) with ${spec.anomalyNote} so roll artifacts don't distort the county means.`);
-    }
-    if (skewed.length) {
-      footBits.push(`Upper-tail luxury/coastal skew pulls the arithmetic mean well above the median in ${skewed.map(s => s.group).join(' and ')}, so median ${spec.shortLabel} is the cleaner baseline for typical 1–4 unit underwriting.`);
-    }
-    if (footBits.length) lines.push(footBits.join(' '));
-
+    let pulled = null, diag = null, pullTailNote = '';
     if (syncTableToNamedCounties) {
       const pullSpec = normalizeFilterSpec(parsed.criteria);
-      const pulled = filterParcels(pullSpec, DATA);
-      const diag = diagnoseFilterFunnel(pullSpec, DATA);
-      lines.push(`Pulled all ${pulled.totalMatched.toLocaleString()} matching listings across ${targetCounties.join(', ')} into the table below.`);
+      pulled = filterParcels(pullSpec, DATA);
+      diag = diagnoseFilterFunnel(pullSpec, DATA);
+      pullTailNote = `Pulled all ${pulled.totalMatched.toLocaleString()} matching listings across ${targetCounties.join(', ')} into the table below.`;
+    }
+    const calcCtx = {
+      mode: 'multi_county',
+      presetId: spec.id,
+      customSpec: spec.id === 'custom' ? spec : null,
+      params: effParams,
+      userTouchedThreshold,
+      targetCounties,
+      anchorGroup: (!asksAllCounties && namedCounties.length >= 2) ? namedCounties[0] : '',
+      asksAllCounties,
+      useActiveRowsPool,
+      nonLocCriteria,
+      sliceQualifier,
+      unboundTerms,
+      pullTailNote
+    };
+    const calcOut = runParcelCalculator(calcCtx);
+    const quantTuner = buildQuantTunerPayload(spec, effParams, calcCtx);
+
+    if (syncTableToNamedCounties && pulled) {
       return {
         ok: true,
         focusMode: 'new_search',
@@ -4263,76 +4917,66 @@ function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedPro
         matchedRows: pulled.matchedRows,
         matchedCount: pulled.totalMatched,
         filterDiagnostics: diag,
-        reply: lines.join('\n\n')
+        quantTuner,
+        calcSummaries: calcOut.summaries,
+        unboundTerms,
+        reply: calcOut.text
       };
     }
-
     return {
       ok: true,
       focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
       shouldUpdateReport: false,
       keepCardOpen: true,
       matchedCount: activeRows.length,
-      reply: lines.join('\n\n')
+      quantTuner,
+      calcSummaries: calcOut.summaries,
+      unboundTerms,
+      reply: calcOut.text
     };
   }
 
-  // Case B: Single named county/city/ZIP OR active filtered slice metric question
-  let singleRows = activeRows;
-  let scopeLabel = 'the active report slice';
+  // Single scope
+  let singleFilterSpec = null;
+  let scopeLabel = `the active report slice${sliceQualifier}`;
   let doPullSingle = false;
   let singlePullRes = null;
   let singlePullDiag = null;
+  let singleCountyName = '';
 
   if (!asksAboutCurrentReport && (namedCounties.length === 1 || namedCity || namedZip)) {
-    const locSpec = normalizeFilterSpec(parsed.criteria);
-    singlePullRes = filterParcels(locSpec, DATA);
-    singlePullDiag = diagnoseFilterFunnel(locSpec, DATA);
-    singleRows = singlePullRes.matchedRows;
+    singleFilterSpec = normalizeFilterSpec(parsed.criteria);
+    singlePullRes = filterParcels(singleFilterSpec, DATA);
+    singlePullDiag = diagnoseFilterFunnel(singleFilterSpec, DATA);
+    singleCountyName = namedCounties.length === 1 ? namedCounties[0] : '';
     scopeLabel = [
       namedCity ? `${namedCity}` : '',
       namedZip ? `ZIP ${namedZip}` : '',
-      namedCounties.length === 1 ? `${namedCounties[0]} County` : ''
+      singleCountyName ? `${singleCountyName} County` : ''
     ].filter(Boolean).join(', ') + sliceQualifier;
-    doPullSingle = Boolean(!focusedProp && singleRows.length > 0);
-  } else if (qualifierBits.length) {
-    singleRows = filterParcels(nonLocCriteria, activeRows).matchedRows;
-    scopeLabel = `the active slice${sliceQualifier}`;
+    doPullSingle = Boolean(!focusedProp && singlePullRes.totalMatched > 0);
   }
 
-  const st = computeMetricGroupSummary(scopeLabel, singleRows, spec);
-  if (st.totalRows === 0) {
-    return {
-      ok: true,
-      focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
-      shouldUpdateReport: false,
-      keepCardOpen: true,
-      matchedCount: activeRows.length,
-      reply: `0 listings match ${scopeLabel}.`
-    };
-  }
-  if (st.validCount === 0) {
-    const gapWhy = namedCounties.length === 1
-      ? describeCountyGisCoverageGap(namedCounties[0], spec)
-      : `public county GIS omits ${spec.missingReason} on these rows unless an external CSV is imported`;
-    return {
-      ok: true,
-      focusMode: doPullSingle ? 'new_search' : (focusedProp ? 'dataset_with_card_open' : 'dataset'),
-      shouldUpdateReport: doPullSingle,
-      keepCardOpen: !doPullSingle,
-      explorerFilter: doPullSingle ? singlePullRes.explorerFilter : undefined,
-      matchedRows: doPullSingle ? singlePullRes.matchedRows : undefined,
-      matchedCount: doPullSingle ? singlePullRes.totalMatched : activeRows.length,
-      filterDiagnostics: doPullSingle ? singlePullDiag : undefined,
-      reply: `In ${scopeLabel}, ${spec.label} is unavailable on the public roll (0 of ${st.totalRows.toLocaleString()} listings populated — ${gapWhy}).`
-    };
-  }
-
-  const wPart = (spec.isRatio && st.weighted > 0) ? `, ${spec.weightedLabel} ${spec.fmt(st.weighted)}` : '';
-  const missPart = st.missingCount > 0 ? ` (${st.missingCount.toLocaleString()} of ${st.totalRows.toLocaleString()} rows omit ${spec.missingReason})` : '';
-  const anomPart = (st.anomalyCount > 0 && spec.anomalyNote) ? ` Excluded ${st.anomalyCount} roll-artifact row(s) with ${spec.anomalyNote}.` : '';
-  const pullTail = doPullSingle ? ` Pulled those ${singlePullRes.totalMatched.toLocaleString()} listings into the table below.` : '';
-  const replySingle = `In ${scopeLabel}, average ${spec.label} is ${spec.fmt(st.mean)} and median is ${spec.fmt(st.median)}${wPart} across ${st.validCount.toLocaleString()} populated listings${missPart}.${anomPart}${pullTail}`;
+  const pullTailNote = (doPullSingle && singlePullRes)
+    ? `Pulled those ${singlePullRes.totalMatched.toLocaleString()} listings into the table below.`
+    : '';
+  const singleCtx = {
+    mode: 'single',
+    presetId: spec.id,
+    customSpec: spec.id === 'custom' ? spec : null,
+    params: effParams,
+    userTouchedThreshold,
+    singleFilterSpec,
+    singleCountyName,
+    nonLocCriteria,
+    scopeLabel,
+    unboundTerms,
+    pullTailNote
+  };
+  const calcOut = runParcelCalculator(singleCtx);
+  const quantTuner = (calcOut.summaries && calcOut.summaries[0] && calcOut.summaries[0].validCount > 0)
+    ? buildQuantTunerPayload(spec, effParams, singleCtx)
+    : null;
 
   return {
     ok: true,
@@ -4343,7 +4987,10 @@ function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedPro
     matchedRows: doPullSingle ? singlePullRes.matchedRows : undefined,
     matchedCount: doPullSingle ? singlePullRes.totalMatched : activeRows.length,
     filterDiagnostics: doPullSingle ? singlePullDiag : undefined,
-    reply: replySingle
+    quantTuner,
+    calcSummaries: calcOut.summaries,
+    unboundTerms,
+    reply: calcOut.text
   };
 }
 
@@ -4479,8 +5126,73 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
   if (!(focusedProp && isPropPronoun && !/\b(?:county|counties|compare|differ|versus|\bvs\.?\b)\b/.test(qLow))) {
     const metricOut = analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedProp);
     if (metricOut) {
+      const wantsStrategicWhy = /\b(?:why\b|walk\s+me\s+through|what\s+do\s+you\s+think|advise|strategy|should\s+i|pros?\s+and\s+cons?|trade-?offs?)\b/.test(qLow);
+      if (wantsStrategicWhy) metricOut.needsEdgeStrategicNarration = true;
       return metricOut;
     }
+  }
+
+  // Branch 2.6: 4-Cell Clause-Conservation & Non-Erasure Gate
+  // Structurally bars Cell 3 ("Fail to Reject" silent erasure into "Pulled N listings...") whenever the prompt
+  // asks for unpublished non-GIS attributes or contains an unbound analytical/custom-formula clause!
+  const unboundUnsupported = extractUnboundUnsupportedTerms(qLow);
+  if (unboundUnsupported.length > 0) {
+    if (parsed.hasFilterCriteria && !focusedProp) {
+      const curSnapU = (stateOverride && stateOverride.currentFilters) ? stateOverride.currentFilters : getCurrentFilterSnapshot();
+      const mergedU = mergeProgressiveFilters(curSnapU, parsed.criteria, qLow);
+      const resU = filterParcels(mergedU, DATA);
+      const diagU = diagnoseFilterFunnel(mergedU, DATA);
+      const pullNote = resU.totalMatched > 0
+        ? ` I pulled the ${resU.totalMatched.toLocaleString()} listings matching your verified location/property filters below so you can screen or compare them on those on-hand fields.`
+        : '';
+      return {
+        ok: true,
+        focusMode: 'unsupported_boundary',
+        cell4CorrectReject: true,
+        unboundTerms: unboundUnsupported,
+        shouldUpdateReport: resU.totalMatched > 0,
+        keepCardOpen: false,
+        explorerFilter: resU.totalMatched > 0 ? resU.explorerFilter : undefined,
+        matchedRows: resU.totalMatched > 0 ? resU.matchedRows : undefined,
+        matchedCount: resU.totalMatched > 0 ? resU.totalMatched : activeRows.length,
+        filterDiagnostics: diagU,
+        reply: `Public county GIS rolls do not include ${unboundUnsupported.join(' or ')} unless an external CSV is imported — county assessor records here cover valuation, living/lot sqft, beds/baths, units, ownership tenure, equity, entity/absentee status, permits, fire zones, and ADU/SB 9 flags.${pullNote}`
+      };
+    }
+    return {
+      ok: true,
+      focusMode: 'unsupported_boundary',
+      cell4CorrectReject: true,
+      unboundTerms: unboundUnsupported,
+      shouldUpdateReport: false,
+      keepCardOpen: true,
+      matchedCount: activeRows.length,
+      reply: `Not on public county record — county assessor rolls omit ${unboundUnsupported.join(' and ')} unless an external CSV is imported. I can calculate or compare $/sqft, price/door, net cap rate, cash-on-cash, DSCR, 70% MAO, yield, equity, tenure, lot size, or permits across any of the 10 counties.`
+    };
+  }
+
+  const hasUnhandledAnalyticalClause = !explicitPivot && !isRankingQuestion(qLow) && (
+    /\b(?:divided\s+by|ratio\s+of|multiplied\s+by|correlation|correlate|walk\s+me\s+through|why\s+is|why\s+are|why\s+do|why\s+does|how\s+come|advise|strategy|which\s+county\s+should|pros?\s+and\s+cons?|trade-?offs?)\b/.test(qLow)
+  );
+  if (hasUnhandledAnalyticalClause && isRealEstateRelated(qLow)) {
+    const targetRows = (parsed.hasFilterCriteria && !focusedProp)
+      ? filterParcels(normalizeFilterSpec(parsed.criteria), DATA).matchedRows
+      : activeRows;
+    const ppsfSummary = computeMetricGroupSummary('selection', targetRows, QUANT_DERIVATION_LIBRARY.value_per_sqft, QUANT_DEFAULT_PARAMS);
+    const capSummary = computeMetricGroupSummary('selection', targetRows, QUANT_DERIVATION_LIBRARY.net_cap_rate, QUANT_DEFAULT_PARAMS);
+    const scopeDesc = (parsed.criteria && Array.isArray(parsed.criteria.counties) && parsed.criteria.counties.length)
+      ? parsed.criteria.counties.join(', ')
+      : 'the active report slice';
+    return {
+      ok: true,
+      focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
+      needsEdgeQuantEscalation: true,
+      cell4CorrectReject: true,
+      shouldUpdateReport: false,
+      keepCardOpen: true,
+      matchedCount: activeRows.length,
+      reply: `Across ${targetRows.length.toLocaleString()} listings in ${scopeDesc}, verified public-roll baselines sit at ${ppsfSummary.validCount > 0 ? QUANT_DERIVATION_LIBRARY.value_per_sqft.fmt(ppsfSummary.median) + ' median $/sqft (mean ' + QUANT_DERIVATION_LIBRARY.value_per_sqft.fmt(ppsfSummary.mean) + ')' : 'unpopulated living $/sqft'} and ${capSummary.validCount > 0 ? QUANT_DERIVATION_LIBRARY.net_cap_rate.fmt(capSummary.median) + ' median post-Prop 13 net cap' : 'unpopulated net cap'}. Specify a concrete ratio or metric ($/sqft, $/door, net cap, cash-on-cash, DSCR, 70% MAO, equity, tenure, or lot size) to break it down further.`
+    };
   }
 
   // Branch 3: General question or top-N ranking about the currently pulled dataset
@@ -4569,6 +5281,78 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
    ========================================================================= */
 
 let LOCAL_COMPUTE_STATE = { checked: false, reachable: false, model: '' };
+let EDGE_WORKER_STATE = { checked: false, reachable: false, model: '' };
+let _LAST_VERSION_CHECK_MS = 0;
+
+async function probeEdgeQuantWorker(timeoutMs) {
+  if (typeof fetch !== 'function') return EDGE_WORKER_STATE;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), Number(timeoutMs || 3500)) : null;
+  try {
+    const resp = await fetch(EDGE_QUANT_HEALTH_URL, { method: 'GET', mode: 'cors', signal: ctrl ? ctrl.signal : undefined });
+    if (timer) clearTimeout(timer);
+    if (resp && resp.ok) {
+      const doc = await resp.json();
+      EDGE_WORKER_STATE = { checked: true, reachable: Boolean(doc && doc.ok), model: String((doc && doc.primary_model) || 'workers-ai') };
+      updateComputeIndicator();
+      return EDGE_WORKER_STATE;
+    }
+  } catch (_e) {
+    if (timer) clearTimeout(timer);
+  }
+  EDGE_WORKER_STATE = { checked: true, reachable: false, model: '' };
+  updateComputeIndicator();
+  return EDGE_WORKER_STATE;
+}
+
+async function callEdgeQuantWorker(payload, timeoutMs) {
+  if (typeof fetch !== 'function') return null;
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), Number(timeoutMs || 14000)) : null;
+  try {
+    const resp = await fetch(EDGE_QUANT_WORKER_URL, {
+      method: 'POST',
+      mode: 'cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: ctrl ? ctrl.signal : undefined
+    });
+    if (timer) clearTimeout(timer);
+    if (!resp || !resp.ok) return null;
+    const doc = await resp.json();
+    if (doc && doc.ok) {
+      if (!EDGE_WORKER_STATE.reachable) {
+        EDGE_WORKER_STATE.reachable = true;
+        updateComputeIndicator();
+      }
+      return doc;
+    }
+  } catch (_e) {
+    if (timer) clearTimeout(timer);
+  }
+  return null;
+}
+
+async function checkRemoteBuildFreshness() {
+  if (!isRemotePublicHost() || typeof fetch !== 'function') return;
+  const now = Date.now();
+  if (now - _LAST_VERSION_CHECK_MS < 300000) return;
+  _LAST_VERSION_CHECK_MS = now;
+  try {
+    const resp = await fetch('./index.html?vcheck=' + now, { method: 'GET', cache: 'no-store' });
+    if (!resp || !resp.ok) return;
+    const txt = await resp.text();
+    const m = txt.match(/const\s+HUB_BUILD_STAMP\s*=\s*"([^"]+)"/);
+    if (m && m[1] && m[1] !== HUB_BUILD_STAMP) {
+      const b = document.getElementById('nlHealBanner');
+      const msg = document.getElementById('nlHealMsg');
+      if (b && msg) {
+        msg.innerHTML = 'Updated Hub version available (' + NickLabUIKit.escapeHtml(m[1]) + '). <button type="button" class="btn sm" style="margin-left:8px;" onclick="window.location.reload()">Refresh Now</button>';
+        b.classList.add('visible');
+      }
+    }
+  } catch (_e) {}
+}
 
 function defaultComputeConfig() {
   return {
@@ -4690,7 +5474,7 @@ function updateComputeIndicator() {
   const dot = document.getElementById('computeDot');
   const lbl = document.getElementById('computeLabel');
   if (!dot || !lbl) return;
-  const online = (COMPUTE_CFG.mode === 'local_auto' && LOCAL_COMPUTE_STATE.reachable) ||
+  const online = (COMPUTE_CFG.mode === 'local_auto' && (LOCAL_COMPUTE_STATE.reachable || EDGE_WORKER_STATE.reachable)) ||
                  (COMPUTE_CFG.mode === 'byok' && Boolean((COMPUTE_CFG.keys[COMPUTE_CFG.provider] || '').trim()));
   dot.classList.toggle('online', online);
   lbl.textContent = '';
@@ -5206,15 +5990,213 @@ function saveAgentThread() {
   } catch (_e) {}
 }
 
+function renderQuantTunerHtml(turn, turnIdx) {
+  const qt = turn && turn.quantTuner;
+  if (!qt || !Array.isArray(qt.sliderKeys) || !qt.sliderKeys.length) return '';
+  const esc = NickLabUIKit.escapeHtml;
+  const items = qt.sliderKeys.map(k => {
+    const def = QUANT_SLIDER_DEFS[k];
+    if (!def) return '';
+    const curVal = Number.isFinite(Number(qt.params && qt.params[k])) ? Number(qt.params[k]) : QUANT_DEFAULT_PARAMS[k];
+    return `<div class="quant-slider-item">
+      <label for="qRange_${turnIdx}_${esc(k)}">${esc(def.label)}</label>
+      <input type="range" id="qRange_${turnIdx}_${esc(k)}" min="${def.min}" max="${def.max}" step="${def.step}" value="${curVal}" oninput="onQuantSliderInput(${turnIdx}, '${esc(k)}', this.value)">
+      <span class="quant-slider-val" id="qVal_${turnIdx}_${esc(k)}">${esc(def.fmt(curVal))}</span>
+    </div>`;
+  }).filter(Boolean).join('');
+  if (!items) return '';
+  return `<div class="quant-tuner" aria-label="Adjust Quant Assumptions">
+    <div class="quant-tuner-hdr">
+      <span>Adjust Quant Assumptions (live recalculation)</span>
+      <button type="button" class="quant-reset-btn" onclick="resetQuantSliders(${turnIdx})">Reset</button>
+    </div>
+    <div class="quant-slider-grid">${items}</div>
+  </div>`;
+}
+
+let _QUANT_SAVE_TIMER = null;
+function onQuantSliderInput(turnIdx, paramKey, rawVal) {
+  const turn = AGENT_THREAD[turnIdx];
+  if (!turn || !turn.quantTuner || !turn.quantTuner.context) return;
+  const numVal = parseFloat(rawVal);
+  if (!Number.isFinite(numVal)) return;
+  turn.quantTuner.params = Object.assign({}, QUANT_DEFAULT_PARAMS, turn.quantTuner.params || {});
+  turn.quantTuner.params[paramKey] = numVal;
+  if (paramKey === 'target_max_ppsf' || paramKey === 'target_max_door') {
+    turn.quantTuner.context.userTouchedThreshold = true;
+  }
+  const def = QUANT_SLIDER_DEFS[paramKey];
+  if (def && typeof document !== 'undefined') {
+    const valEl = document.getElementById(`qVal_${turnIdx}_${paramKey}`);
+    if (valEl) valEl.textContent = def.fmt(numVal);
+  }
+  const calcOut = runParcelCalculator(turn.quantTuner.context, turn.quantTuner.params);
+  turn.reply = enforcePeerCadenceAndHumility(calcOut.text);
+  if (typeof document !== 'undefined') {
+    const pEl = document.getElementById(`msgBotText_${turnIdx}`);
+    if (pEl) pEl.textContent = turn.reply;
+  }
+  if (_QUANT_SAVE_TIMER) clearTimeout(_QUANT_SAVE_TIMER);
+  _QUANT_SAVE_TIMER = setTimeout(() => { _QUANT_SAVE_TIMER = null; saveAgentThread(); }, 250);
+}
+
+function resetQuantSliders(turnIdx) {
+  const turn = AGENT_THREAD[turnIdx];
+  if (!turn || !turn.quantTuner || !turn.quantTuner.context) return;
+  turn.quantTuner.params = Object.assign({}, QUANT_DEFAULT_PARAMS, turn.quantTuner.defaultParams || {});
+  const calcOut = runParcelCalculator(turn.quantTuner.context, turn.quantTuner.params);
+  turn.reply = enforcePeerCadenceAndHumility(calcOut.text);
+  saveAgentThread();
+  renderAgentThread();
+}
+
+function executeEdgeQuantPlan(plan, qRaw, qLow) {
+  if (!plan || typeof plan !== 'object') return null;
+  if (plan.intent_class === 'out_of_scope' || plan.intent_class === 'negative_feedback') {
+    return {
+      ok: true,
+      focusMode: plan.intent_class === 'negative_feedback' ? 'negative_feedback' : 'off_topic',
+      shouldUpdateReport: false,
+      keepCardOpen: true,
+      reply: LIMITED_FUNCTIONS_REPLY
+    };
+  }
+  const unbound = Array.isArray(plan.unbound_unsupported_terms) ? plan.unbound_unsupported_terms : [];
+  const fSpec = normalizeFilterSpec(plan.filter_spec || {});
+  const cInfo = plan.calc || {};
+  const hasCalc = cInfo.preset && cInfo.preset !== 'none' && (cInfo.preset !== 'custom' || Array.isArray(cInfo.custom_ast));
+
+  if (plan.intent_class === 'unsupported_boundary' && !hasCalc) {
+    let pulledRes = null;
+    const doPull = Boolean(!FOCUSED_PROPERTY && Object.keys(fSpec).length > 0);
+    if (doPull) pulledRes = filterParcels(fSpec, DATA);
+    const pullNote = (pulledRes && pulledRes.totalMatched > 0)
+      ? ` I pulled the ${pulledRes.totalMatched.toLocaleString()} matching listings below on your valid location/property criteria so you can screen them on verified roll columns.`
+      : '';
+    return {
+      ok: true,
+      focusMode: 'unsupported_boundary',
+      cell4CorrectReject: true,
+      shouldUpdateReport: Boolean(pulledRes && pulledRes.totalMatched > 0),
+      keepCardOpen: !doPull,
+      explorerFilter: (pulledRes && pulledRes.totalMatched > 0) ? pulledRes.explorerFilter : undefined,
+      matchedRows: (pulledRes && pulledRes.totalMatched > 0) ? pulledRes.matchedRows : undefined,
+      matchedCount: (pulledRes && pulledRes.totalMatched > 0) ? pulledRes.totalMatched : FILTERED.length,
+      reply: `Public county GIS rolls do not include ${(unbound.length ? unbound : ['that attribute']).join(' or ')} unless an external CSV is imported — county assessor records here cover valuation, living/lot sqft, beds/baths, units, ownership tenure, equity, entity/absentee status, permits, fire zones, and ADU/SB 9 flags.${pullNote}`
+    };
+  }
+
+  if (hasCalc) {
+    const effParams = Object.assign({}, QUANT_DEFAULT_PARAMS, extractInlineParamOverrides(qLow), cInfo.params || {});
+    const spec = (cInfo.preset === 'custom' && cInfo.custom_ast)
+      ? buildCustomQuantSpec(cInfo.custom_ast, cInfo.custom_label, cInfo.custom_unit)
+      : (QUANT_DERIVATION_LIBRARY[cInfo.preset] || QUANT_DERIVATION_LIBRARY.value_per_sqft);
+    const counties = Array.isArray(fSpec.counties) ? fSpec.counties.slice() : [];
+    const nonLocCriteria = Object.assign({}, fSpec);
+    delete nonLocCriteria.counties;
+    const qBits = [];
+    if (nonLocCriteria.propertyType === 'SFR') qBits.push('single-family');
+    else if (nonLocCriteria.propertyType === '2-4_Unit_Multifamily') qBits.push('2–4 unit');
+    if (nonLocCriteria.ownerType) qBits.push(nonLocCriteria.ownerType + '-owned');
+    if (nonLocCriteria.absenteeOnly) qBits.push('absentee');
+    const sliceQualifier = qBits.length ? ` (${qBits.join(', ')})` : '';
+
+    const isMultiCounty = counties.length >= 2 || plan.group_by === 'county';
+    const targetCounties = counties.length >= 2
+      ? counties
+      : (plan.group_by === 'county' ? ALL_COUNTIES.slice() : []);
+
+    if (isMultiCounty && targetCounties.length >= 2) {
+      const doSync = Boolean(!FOCUSED_PROPERTY && counties.length >= 2 && plan.sync_table_to_filter !== false);
+      const pulled = doSync ? filterParcels(fSpec, DATA) : null;
+      const pullTailNote = (doSync && pulled)
+        ? `Pulled all ${pulled.totalMatched.toLocaleString()} matching listings across ${targetCounties.join(', ')} into the table below.`
+        : '';
+      const calcCtx = {
+        mode: 'multi_county',
+        presetId: cInfo.preset,
+        customAst: cInfo.custom_ast || null,
+        customLabel: cInfo.custom_label || '',
+        customUnit: cInfo.custom_unit || 'num',
+        params: effParams,
+        targetCounties,
+        anchorGroup: plan.anchor_group || (counties.length >= 2 ? counties[0] : ''),
+        asksAllCounties: counties.length === 0,
+        useActiveRowsPool: false,
+        nonLocCriteria,
+        sliceQualifier,
+        unboundTerms: unbound,
+        pullTailNote
+      };
+      const calcOut = runParcelCalculator(calcCtx);
+      const quantTuner = buildQuantTunerPayload(spec, effParams, calcCtx);
+      return {
+        ok: true,
+        focusMode: doSync ? 'new_search' : 'dataset',
+        shouldUpdateReport: doSync,
+        keepCardOpen: !doSync,
+        explorerFilter: (doSync && pulled) ? pulled.explorerFilter : undefined,
+        matchedRows: (doSync && pulled) ? pulled.matchedRows : undefined,
+        matchedCount: (doSync && pulled) ? pulled.totalMatched : FILTERED.length,
+        quantTuner,
+        calcSummaries: calcOut.summaries,
+        unboundTerms: unbound,
+        reply: calcOut.text
+      };
+    }
+
+    // Single county/city/slice calculation
+    const hasSingleLoc = Boolean(counties.length === 1 || fSpec.city || fSpec.zip);
+    const pulledSingle = hasSingleLoc ? filterParcels(fSpec, DATA) : null;
+    const doSyncSingle = Boolean(!FOCUSED_PROPERTY && pulledSingle && pulledSingle.totalMatched > 0 && plan.sync_table_to_filter !== false);
+    const scopeLabel = hasSingleLoc
+      ? ([fSpec.city || '', fSpec.zip ? ('ZIP ' + fSpec.zip) : '', counties[0] ? (counties[0] + ' County') : ''].filter(Boolean).join(', ') + sliceQualifier)
+      : (`the active report slice${sliceQualifier}`);
+    const singleCtx = {
+      mode: 'single',
+      presetId: cInfo.preset,
+      customAst: cInfo.custom_ast || null,
+      customLabel: cInfo.custom_label || '',
+      customUnit: cInfo.custom_unit || 'num',
+      params: effParams,
+      singleFilterSpec: hasSingleLoc ? fSpec : null,
+      singleCountyName: counties[0] || '',
+      nonLocCriteria,
+      scopeLabel,
+      unboundTerms: unbound,
+      pullTailNote: doSyncSingle ? `Pulled those ${pulledSingle.totalMatched.toLocaleString()} listings into the table below.` : ''
+    };
+    const calcOut = runParcelCalculator(singleCtx);
+    const quantTuner = (calcOut.summaries && calcOut.summaries[0] && calcOut.summaries[0].validCount > 0)
+      ? buildQuantTunerPayload(spec, effParams, singleCtx)
+      : null;
+    return {
+      ok: true,
+      focusMode: doSyncSingle ? 'new_search' : 'dataset',
+      shouldUpdateReport: doSyncSingle,
+      keepCardOpen: !doSyncSingle,
+      explorerFilter: doSyncSingle ? pulledSingle.explorerFilter : undefined,
+      matchedRows: doSyncSingle ? pulledSingle.matchedRows : undefined,
+      matchedCount: doSyncSingle ? pulledSingle.totalMatched : FILTERED.length,
+      quantTuner,
+      calcSummaries: calcOut.summaries,
+      unboundTerms: unbound,
+      reply: calcOut.text
+    };
+  }
+
+  return null;
+}
+
 function renderAgentThread() {
   if (typeof document === 'undefined') return;
   const el = document.getElementById('agentThread');
   if (!el) return;
   if (!AGENT_THREAD.length) { el.innerHTML = ''; return; }
-  el.innerHTML = AGENT_THREAD.map(t => `
+  el.innerHTML = AGENT_THREAD.map((t, idx) => `
     <div class="msg-turn">
       <div class="msg-user">${NickLabUIKit.escapeHtml(t.question)}</div>
-      <div class="msg-bot"><p>${NickLabUIKit.escapeHtml(t.reply)}</p></div>
+      <div class="msg-bot"><p id="msgBotText_${idx}">${NickLabUIKit.escapeHtml(t.reply)}</p>${renderQuantTunerHtml(t, idx)}</div>
     </div>`).join('');
   el.scrollTop = el.scrollHeight;
 }
@@ -5419,11 +6401,54 @@ async function submitAgentQuestion(questionText, opts) {
       }
     }
 
-    // OFFLINE / BYOK FALLBACK PATH when local Helium (:8788) is not reachable
+    let finalQuantTuner = null;
+
+    // OFFLINE / EDGE QUANT WORKER / BYOK PATH when local Helium (:8788) is not reachable
     if (!usedHelium) {
-      const det = evaluateMarketQuestion(q);
+      let det = evaluateMarketQuestion(q);
+
+      // Escalate to stateless Cloudflare Edge Quant Worker when in local_auto mode and the prompt contains
+      // novel custom-formula phrasing, open-ended strategic trade-offs, or unbound analytical clauses!
+      const shouldCallEdgeWorker = Boolean(
+        COMPUTE_CFG.mode === 'local_auto' &&
+        det.focusMode !== 'negative_feedback' &&
+        det.focusMode !== 'off_topic' &&
+        (det.needsEdgeQuantEscalation || det.needsEdgeStrategicNarration)
+      );
+      if (shouldCallEdgeWorker) {
+        if (det.needsEdgeQuantEscalation) {
+          const edgePlanDoc = await callEdgeQuantWorker({
+            mode: 'plan',
+            question: q,
+            current_filters: getCurrentFilterSnapshot(),
+            focused_property: FOCUSED_PROPERTY ? humanPropertyObject(FOCUSED_PROPERTY) : null,
+            recent_history: AGENT_THREAD.slice(-3).map(t => ({ user: t.question, assistant: t.reply }))
+          });
+          if (edgePlanDoc && edgePlanDoc.plan) {
+            const executed = executeEdgeQuantPlan(edgePlanDoc.plan, q, qLow);
+            if (executed) det = executed;
+            else if (edgePlanDoc.plan.advisory_reply) {
+              det.reply = edgePlanDoc.plan.advisory_reply;
+            }
+          }
+        }
+        if ((det.needsEdgeStrategicNarration || /\b(?:why\b|walk\s+me\s+through|advise|strategy|should\s+i|pros?\s+and\s+cons?)\b/.test(qLow)) && det.calcSummaries) {
+          const narrDoc = await callEdgeQuantWorker({
+            mode: 'narrate',
+            question: q,
+            calc_summary: det.calcSummaries,
+            unbound_unsupported_terms: det.unboundTerms || [],
+            focused_property: FOCUSED_PROPERTY ? humanPropertyObject(FOCUSED_PROPERTY) : null
+          });
+          if (narrDoc && narrDoc.reply) {
+            det.reply = narrDoc.reply + (det.shouldUpdateReport ? `\n\n(Pulled ${det.matchedCount.toLocaleString()} matching listings into the table below.)` : '');
+          }
+        }
+      }
+
       replyText = det.reply;
       finalFocusMode = det.focusMode;
+      finalQuantTuner = det.quantTuner || null;
       if (det.shouldUpdateReport && det.explorerFilter) {
         applyFilters(det.explorerFilter);
         didUpdateReport = true;
@@ -5460,7 +6485,8 @@ async function submitAgentQuestion(questionText, opts) {
       question: q,
       reply: replyText,
       focusMode: finalFocusMode,
-      matchedCount: FILTERED.length
+      matchedCount: FILTERED.length,
+      quantTuner: finalQuantTuner
     };
     AGENT_THREAD.push(finalTurn);
     saveAgentThread();
@@ -6742,13 +7768,22 @@ if (typeof globalThis !== 'undefined') {
     aggregateMarketStats,
     inspectCountyCoverage,
     getScopeAndCaveats,
-    buildMarketplaceLinks
+    buildMarketplaceLinks,
+    evalSafeQuantAst,
+    runParcelCalculator,
+    extractUnboundUnsupportedTerms,
+    QUANT_DERIVATION_LIBRARY,
+    QUANT_DEFAULT_PARAMS,
+    QUANT_SLIDER_DEFS
   };
   globalThis.MarketAgentEngine = {
     hydrateInitialDataset,
     bootstrapParcelDataset,
     evaluateMarketQuestion,
     submitAgentQuestion,
+    executeEdgeQuantPlan,
+    onQuantSliderInput,
+    resetQuantSliders,
     composeDocumentTitle,
     classifyOwnerType,
     normalizeFilterSpec,
@@ -6871,13 +7906,25 @@ if (typeof document !== 'undefined' && document.getElementById('pageSizeSelect')
   render();
   updateComputeIndicator();
   bootstrapParcelDataset();
-  probeLocalCompute().then(() => {
-    pullWorkspaceStateFromServer();
-    pullSyncOverlayFromServer();
-    connectLocalComputeEventStream();
-  });
+  if (isRemotePublicHost()) {
+    probeEdgeQuantWorker(3500);
+    checkRemoteBuildFreshness();
+  } else {
+    probeLocalCompute().then((st) => {
+      if (st && st.reachable) {
+        pullWorkspaceStateFromServer();
+        pullSyncOverlayFromServer();
+        connectLocalComputeEventStream();
+      } else {
+        probeEdgeQuantWorker(3500);
+      }
+    });
+  }
   window.addEventListener('focus', () => {
-    if (!isRemotePublicHost() && COMPUTE_CFG.mode === 'local_auto' && !LOCAL_COMPUTE_STATE.reachable) {
+    if (isRemotePublicHost()) {
+      checkRemoteBuildFreshness();
+      if (COMPUTE_CFG.mode === 'local_auto' && !EDGE_WORKER_STATE.reachable) probeEdgeQuantWorker(2500);
+    } else if (COMPUTE_CFG.mode === 'local_auto' && !LOCAL_COMPUTE_STATE.reachable) {
       probeLocalCompute(1200).then((st) => {
         if (st && st.reachable) { pullWorkspaceStateFromServer(); pullSyncOverlayFromServer(); }
       });
