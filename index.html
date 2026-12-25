@@ -3326,24 +3326,61 @@ function getScopeAndCaveats() {
    ========================================================================= */
 
 function extractCountiesFromQuestion(qLow) {
-  const found = [];
+  const padded = ' ' + String(qLow || '').toLowerCase().replace(/[?!.,;:()\/]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const hits = [];
+  const registerHit = (county, idx) => {
+    if (idx < 0) return;
+    const ex = hits.find(h => h.county === county);
+    if (!ex) hits.push({ county, idx });
+    else if (idx < ex.idx) ex.idx = idx;
+  };
   const aliases = {
     'Los Angeles': ['los angeles', 'la county', 'l.a.'],
-    'Orange': ['orange county', ' oc ', 'anaheim', 'irvine', 'santa ana'],
+    'Orange': ['orange county', ' oc ', ' o.c. ', 'anaheim', 'irvine', 'santa ana', 'huntington beach', 'newport beach', 'costa mesa', 'fullerton', 'garden grove'],
     'Riverside': ['riverside', 'rivco'],
-    'San Diego': ['san diego', 'chula vista', 'escondido', 'oceanside'],
-    'Ventura': ['ventura', 'oxnard', 'thousand oaks'],
-    'San Bernardino': ['san bernardino', 'fontana', 'ontario', 'rancho cucamonga'],
-    'Monterey': ['monterey', 'salinas', 'carmel', 'seaside'],
-    'San Luis Obispo': ['san luis obispo', ' slo ', 'paso robles', 'atascadero', 'arroyo grande'],
+    'San Diego': ['san diego', 'sd county', 'chula vista', 'escondido', 'oceanside', 'carlsbad', 'el cajon'],
+    'Ventura': ['ventura', 'oxnard', 'thousand oaks', 'simi valley', 'camarillo'],
+    'San Bernardino': ['san bernardino', 'sb county', 'fontana', 'ontario', 'rancho cucamonga', 'victorville', 'redlands'],
+    'Monterey': ['monterey', 'salinas', 'carmel', 'seaside', 'pacific grove'],
+    'San Luis Obispo': ['san luis obispo', ' slo ', 'slo county', 'paso robles', 'atascadero', 'arroyo grande', 'pismo beach'],
     'Fresno': ['fresno', 'clovis'],
     'San Joaquin': ['san joaquin', 'stockton', 'tracy', 'lodi', 'manteca']
   };
-  const padded = ' ' + qLow.replace(/[?!.,;:]/g, ' ') + ' ';
   for (const [county, pats] of Object.entries(aliases)) {
-    if (pats.some(p => padded.includes(p))) found.push(county);
+    let bestIdx = -1;
+    for (const p of pats) {
+      const i = padded.indexOf(p);
+      if (i >= 0 && (bestIdx < 0 || i < bestIdx)) bestIdx = i;
+    }
+    if (bestIdx >= 0) registerHit(county, bestIdx);
   }
-  return found;
+  // Homonym-safe bare "Orange" (matches Orange County in lists/comparisons like "SLO, Orange, and San Diego",
+  // while excluding street names like "492 Orange Ave" or explicit "City of Orange" city-only filters)
+  const orangeRe = /\borange\b/g;
+  let om;
+  while ((om = orangeRe.exec(padded)) !== null) {
+    const before = padded.slice(Math.max(0, om.index - 18), om.index);
+    const after = padded.slice(om.index + om[0].length, om.index + om[0].length + 22);
+    const isStreetNum = /\b\d+\s+(?:[nsew]\.?\s+)?$/.test(before);
+    const isStreetSuffix = /^\s+(?:st|street|ave|avenue|blvd|boulevard|dr|drive|rd|road|ln|lane|ct|court|way|pl|place|cir|circle|grove|park)\b/.test(after);
+    const isExplicitCityOnly = (/\bcity\s+of\s+$/.test(before) || /^\s+city\b/.test(after)) && !/\borange\s+county\b/.test(padded);
+    if (!isStreetNum && !isStreetSuffix && !isExplicitCityOnly) {
+      registerHit('Orange', om.index);
+      break;
+    }
+  }
+  // Homonym-safe bare "LA" (excludes Spanish "La Jolla", "La Mesa", "La Canada", "La Habra", "La Quinta", etc.)
+  const laRe = /\bla\b/g;
+  let lm;
+  while ((lm = laRe.exec(padded)) !== null) {
+    const afterLa = padded.slice(lm.index + lm[0].length, lm.index + lm[0].length + 20);
+    if (!/^\s+(?:jolla|mesa|habra|quinta|puente|canada|cañada|verne|mirada|crescenta|palma|presa|costa|paz|selva|senda|cienega|brea|flintridge)\b/.test(afterLa)) {
+      registerHit('Los Angeles', lm.index);
+      break;
+    }
+  }
+  hits.sort((a, b) => a.idx - b.idx);
+  return hits.map(h => h.county);
 }
 
 function extractCityFromQuestion(qLow) {
@@ -3791,12 +3828,15 @@ function buildPropertyCardAnswer(prop, qLow) {
   if (/rent|yield|cashflow|income/.test(qLow)) {
     bits.push(`On ${loc}, modeled HUD rent sits at ${fmtMoney(rent)}/mo (${yld ? yld + '% gross yield' : 'yield unavailable'})` + (yld > 0 && yld < 4.6 ? ` — tight for pure cash flow at current basis unless you're adding an ADU or buying at a discount.` : '.'));
   }
-  if (/value|worth|price|arv|rehab|mao|offer|assessed/.test(qLow)) {
+  if (/value|worth|price|arv|rehab|mao|offer|assessed|ppsf|sqft|sq\s*ft/.test(qLow)) {
+    const ppsfBit = (val > 0 && Number(p.living_sqft || 0) >= 250)
+      ? ` ($${Math.round(val / Number(p.living_sqft)).toLocaleString()}/sqft on ${fmtNum(p.living_sqft)} living sqft${arv > 0 ? ', ARV $' + Math.round(arv / Number(p.living_sqft)).toLocaleString() + '/sqft' : ''})`
+      : '';
     const spreadNote = (val > 0 && mao > 0)
       ? (val > mao
-          ? `Buying near the ${fmtMoney(val)} estimated value sits ${fmtMoney(val - mao)} above the strict 70% flip ceiling (${fmtMoney(mao)} on ${fmtMoney(arv)} ARV and ~${fmtMoney(rehab)} modeled rehab, unseen interior), once you account for 8%–10% SoCal closing/carry drag and the Prop 13 reassessment.`
-          : `At ${fmtMoney(val)} estimated value against a ${fmtMoney(mao)} 70% ceiling (${fmtMoney(arv)} ARV, ~${fmtMoney(rehab)} rehab), there is ${fmtMoney(mao - val)} of modeled acquisition headroom.`)
-      : `Valuation on file: estimated value ${fmtMoney(val)}, assessed value ${fmtMoney(p.assessed_value)}.`;
+          ? `Buying near the ${fmtMoney(val)} estimated value${ppsfBit} sits ${fmtMoney(val - mao)} above the strict 70% flip ceiling (${fmtMoney(mao)} on ${fmtMoney(arv)} ARV and ~${fmtMoney(rehab)} modeled rehab, unseen interior), once you account for 8%–10% SoCal closing/carry drag and the Prop 13 reassessment.`
+          : `At ${fmtMoney(val)} estimated value${ppsfBit} against a ${fmtMoney(mao)} 70% ceiling (${fmtMoney(arv)} ARV, ~${fmtMoney(rehab)} rehab), there is ${fmtMoney(mao - val)} of modeled acquisition headroom.`)
+      : `Valuation on file: estimated value ${fmtMoney(val)}${ppsfBit}, assessed value ${fmtMoney(p.assessed_value)}.`;
     bits.push(`${loc} (assessed at ${fmtMoney(p.assessed_value)}): ${spreadNote}`);
   }
   if (/owner|mailing|absentee|portfolio|who owns/.test(qLow)) {
@@ -3879,6 +3919,434 @@ function matchStatutoryPropositions(qLow) {
 Note: General public-record & statutory context only — confirm with ${auths} before acting.`;
 }
 
+function detectAnalyticalMetricSpec(qLow) {
+  const q = String(qLow || '').toLowerCase();
+  const hasPerSqftCue = /(?:(?:value|price|worth|cost|arv|rent|\$)\s*(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|\bppsf\b|\$\s*\/\s*(?:sq\.?\s*ft|sqft|sf)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+(?:value|price|worth|rent|arv))/.test(q);
+  const hasStatCue = /\b(?:average|avg|mean|median)\b/.test(q);
+  const hasCompareCue = /\b(?:how\s+does\s+.*\bdiffer|how\s+do\s+.*\bdiffer|differ(?:s|ence)?\s+(?:from|between)|compare|comparison|versus|\bvs\.?\b|higher\s+or\s+lower|how\s+much\s+(?:higher|lower|more|less))\b/.test(q);
+  const hasWhatIsMetricCue = /\b(?:what'?s\s+the|what\s+is\s+the|what\s+are\s+the)\b/.test(q) && (hasPerSqftCue || hasStatCue || hasCompareCue);
+
+  if (!hasPerSqftCue && !hasStatCue && !hasCompareCue && !hasWhatIsMetricCue) return null;
+  // Preserve dedicated handlers for coverage, statutory rules, absentee-only county ranking, and top-N parcel rankings
+  if (/(propstream|batchleads|datasift|investorbase|inspection report|interior condition|exact rehab|mortgage balance|hoa fee|hoa dues|swimming pool)/.test(q)) return null;
+  if (/(all\s*10|every\s*county|all\s*counties)/.test(q) && /(tax|foreclos|nod|probate|bankrupt|distress|delinquen|rehab|inspection)/.test(q)) return null;
+  if (/absentee/.test(q) && !hasPerSqftCue && !/\b(?:value|price|worth|rent|yield|arv|sqft|sq\s*ft|lot|equity|tenure|ownership)\b/.test(q)) return null;
+  if (isRankingQuestion(q) && !hasCompareCue && !hasPerSqftCue && !hasStatCue) return null;
+
+  const fmtPpsf = v => '$' + Math.round(v).toLocaleString() + '/sqft';
+  const fmtLotPpsf = v => '$' + Math.round(v).toLocaleString() + '/lot sqft';
+  const fmtRentPsf = v => '$' + v.toFixed(2) + '/sqft/mo';
+  const fmtPct1 = v => v.toFixed(1) + '%';
+  const fmtPct2 = v => v.toFixed(2) + '%';
+  const fmtYrs = v => v.toFixed(1) + ' yrs';
+  const fmtSqft = v => Math.round(v).toLocaleString() + ' sqft';
+
+  if (/\barv\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+arv\b/.test(q)) {
+    return {
+      id: 'arv_per_sqft', label: 'modeled ARV per living sqft', shortLabel: 'ARV/sqft', isRatio: true, isPctPoints: false,
+      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
+      missingReason: 'public valuation/ARV or building living sqft',
+      fmt: fmtPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft',
+      extract: r => {
+        const v = Number(r.est_arv || 0), s = Number(r.sqft || 0);
+        if (v <= 0 || s <= 0) return { state: 'missing' };
+        const p = v / s;
+        if (s < 250 || p < 20 || p > 25000) return { state: 'anomaly' };
+        return { state: 'ok', val: p, num: v, den: s };
+      }
+    };
+  }
+  if (/\brent\s*(?:\/|\bper\b)\s*(?:living\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|per\s+(?:sq\.?\s*ft|sqft|sf)\s+rent\b/.test(q)) {
+    return {
+      id: 'rent_per_sqft', label: 'modeled monthly HUD rent per living sqft', shortLabel: 'rent/sqft', isRatio: true, isPctPoints: false,
+      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or >$25/sqft/mo roll outliers',
+      missingReason: 'modeled rent or building living sqft',
+      fmt: fmtRentPsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.abs(d).toFixed(2) + '/sqft/mo',
+      extract: r => {
+        const v = Number(r.hud_rent_mo || 0), s = Number(r.sqft || 0);
+        if (v <= 0 || s <= 0) return { state: 'missing' };
+        const p = v / s;
+        if (s < 250 || p <= 0 || p > 25) return { state: 'anomaly' };
+        return { state: 'ok', val: p, num: v, den: s };
+      }
+    };
+  }
+  if (/(?:value|price|worth|cost|\$)\s*(?:\/|\bper\b)\s*lot\s*(?:sq\.?\s*ft|sqft|sf|square\s*foot)/.test(q)) {
+    return {
+      id: 'value_per_lot_sqft', label: 'estimated value per lot sqft', shortLabel: 'value/lot sqft', isRatio: true, isPctPoints: false,
+      weightedLabel: 'lot-weighted', anomalyNote: 'placeholder lot sizes (<500 sqft) or >$10,000/lot-sqft roll outliers',
+      missingReason: 'public valuation or lot sqft',
+      fmt: fmtLotPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/lot sqft',
+      extract: r => {
+        const v = Number(r.est_market_value || 0), s = Number(r.lot_sqft || 0);
+        if (v <= 0 || s <= 0) return { state: 'missing' };
+        const p = v / s;
+        if (s < 500 || p < 1 || p > 10000) return { state: 'anomaly' };
+        return { state: 'ok', val: p, num: v, den: s };
+      }
+    };
+  }
+  if (hasPerSqftCue) {
+    return {
+      id: 'value_per_sqft', label: 'estimated value per living sqft', shortLabel: '$/sqft', isRatio: true, isPctPoints: false,
+      weightedLabel: 'sqft-weighted', anomalyNote: 'assessor placeholder living area (<250 sqft) or master-complex parcel ratios (>$25,000/sqft)',
+      missingReason: 'public valuation or building living sqft',
+      fmt: fmtPpsf, fmtDelta: d => (d >= 0 ? '+$' : '-$') + Math.round(Math.abs(d)).toLocaleString() + '/sqft',
+      extract: r => {
+        const v = Number(r.est_market_value || 0), s = Number(r.sqft || 0);
+        if (v <= 0 || s <= 0) return { state: 'missing' };
+        const p = v / s;
+        if (s < 250 || p < 20 || p > 25000) return { state: 'anomaly' };
+        return { state: 'ok', val: p, num: v, den: s };
+      }
+    };
+  }
+  if (/\bassessed\s+value\b|\bassessed\b/.test(q)) {
+    return {
+      id: 'assessed_value', label: 'assessed roll value', shortLabel: 'assessed value', isRatio: false, isPctPoints: false,
+      missingReason: 'public assessed roll values',
+      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
+      extract: r => Number(r.assessed_value || 0) > 0 ? { state: 'ok', val: Number(r.assessed_value) } : { state: 'missing' }
+    };
+  }
+  if (/\barv\b/.test(q)) {
+    return {
+      id: 'est_arv', label: 'modeled ARV', shortLabel: 'ARV', isRatio: false, isPctPoints: false,
+      missingReason: 'modeled ARV figures',
+      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
+      extract: r => Number(r.est_arv || 0) > 0 ? { state: 'ok', val: Number(r.est_arv) } : { state: 'missing' }
+    };
+  }
+  if (/\b(?:70%\s*(?:offer\s*)?ceiling|offer\s*ceiling|mao)\b/.test(q)) {
+    return {
+      id: 'mao_70', label: '70% MAO offer ceiling', shortLabel: '70% MAO', isRatio: false, isPctPoints: false,
+      missingReason: 'modeled 70% offer ceiling figures',
+      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
+      extract: r => Number(r.mao_70 || 0) > 0 ? { state: 'ok', val: Number(r.mao_70) } : { state: 'missing' }
+    };
+  }
+  if (/\b(?:gross\s+yield|rental\s+yield|yield|cap\s*rate)\b/.test(q)) {
+    return {
+      id: 'gross_yield_pct', label: 'modeled gross rental yield', shortLabel: 'gross yield', isRatio: false, isPctPoints: true,
+      anomalyNote: '>28% yield roll outliers', missingReason: 'public valuation/rent yield figures',
+      fmt: fmtPct2, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(2) + ' pts',
+      extract: r => {
+        const y = Number(r.gross_yield_pct || 0);
+        if (y <= 0) return { state: 'missing' };
+        if (y > 28) return { state: 'anomaly' };
+        return { state: 'ok', val: y };
+      }
+    };
+  }
+  if (/\b(?:monthly\s+rent|hud\s+rent|est\.?\s*rent|rent)\b/.test(q)) {
+    return {
+      id: 'hud_rent_mo', label: 'modeled monthly HUD rent', shortLabel: 'monthly rent', isRatio: false, isPctPoints: false,
+      missingReason: 'modeled HUD rent figures',
+      fmt: v => fmtMoney(v) + '/mo', fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)) + '/mo',
+      extract: r => Number(r.hud_rent_mo || 0) > 0 ? { state: 'ok', val: Number(r.hud_rent_mo) } : { state: 'missing' }
+    };
+  }
+  if (/\bequity\b/.test(q)) {
+    return {
+      id: 'est_equity_pct', label: 'estimated equity', shortLabel: 'equity', isRatio: false, isPctPoints: true,
+      missingReason: 'estimated equity percentages',
+      fmt: fmtPct1, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts',
+      extract: r => Number(r.est_equity_pct || 0) > 0 ? { state: 'ok', val: Number(r.est_equity_pct) } : { state: 'missing' }
+    };
+  }
+  if (/\b(?:ownership|tenure|years?\s+owned|hold\s+period|length\s+of\s+ownership)\b/.test(q)) {
+    return {
+      id: 'ownership_years', label: 'ownership tenure', shortLabel: 'tenure', isRatio: false, isPctPoints: false,
+      missingReason: 'public recording-date / tenure history',
+      fmt: fmtYrs, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' yrs',
+      extract: r => Number(r.ownership_years || 0) > 0 ? { state: 'ok', val: Number(r.ownership_years) } : { state: 'missing' }
+    };
+  }
+  if (/\blot\s*(?:size|sq\.?\s*ft|sqft|sf|area)\b/.test(q)) {
+    return {
+      id: 'lot_sqft', label: 'lot size', shortLabel: 'lot sqft', isRatio: false, isPctPoints: false,
+      missingReason: 'parcel lot square footage',
+      fmt: fmtSqft, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft',
+      extract: r => Number(r.lot_sqft || 0) > 0 ? { state: 'ok', val: Number(r.lot_sqft) } : { state: 'missing' }
+    };
+  }
+  if (/\b(?:living\s*(?:sq\.?\s*ft|sqft|sf|area)|building\s*(?:sq\.?\s*ft|sqft|sf)|square\s*footage|sq\.?\s*ft|sqft)\b/.test(q)) {
+    return {
+      id: 'sqft', label: 'living square footage', shortLabel: 'living sqft', isRatio: false, isPctPoints: false,
+      anomalyNote: 'assessor placeholder living area (<250 sqft)', missingReason: 'building living square footage',
+      fmt: fmtSqft, fmtDelta: d => (d >= 0 ? '+' : '-') + Math.round(Math.abs(d)).toLocaleString() + ' sqft',
+      extract: r => {
+        const s = Number(r.sqft || 0);
+        if (s <= 0) return { state: 'missing' };
+        if (s < 250) return { state: 'anomaly' };
+        return { state: 'ok', val: s };
+      }
+    };
+  }
+  if (/\b(?:market\s+value|estimated\s+value|est\.?\s*value|home\s+value|property\s+value|value|price|worth)\b/.test(q)) {
+    return {
+      id: 'est_market_value', label: 'estimated market value', shortLabel: 'est. value', isRatio: false, isPctPoints: false,
+      missingReason: 'public market/assessed valuation figures',
+      fmt: v => fmtMoney(v), fmtDelta: d => (d >= 0 ? '+' : '-') + fmtMoney(Math.abs(d)),
+      extract: r => Number(r.est_market_value || 0) > 0 ? { state: 'ok', val: Number(r.est_market_value) } : { state: 'missing' }
+    };
+  }
+  return null;
+}
+
+function computeMetricGroupSummary(groupName, rows, spec) {
+  const vals = [];
+  let sumVal = 0, sumNum = 0, sumDen = 0, missingCount = 0, anomalyCount = 0;
+  for (const r of rows) {
+    const ex = spec.extract(r);
+    if (!ex || ex.state === 'missing') { missingCount++; continue; }
+    if (ex.state === 'anomaly') { anomalyCount++; continue; }
+    vals.push(ex.val);
+    sumVal += ex.val;
+    if (spec.isRatio) { sumNum += (ex.num || 0); sumDen += (ex.den || 0); }
+  }
+  vals.sort((a, b) => a - b);
+  const n = vals.length;
+  const mean = n > 0 ? (sumVal / n) : 0;
+  const mid = Math.floor(n / 2);
+  const median = n > 0 ? (n % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2) : 0;
+  const weighted = (spec.isRatio && sumDen > 0) ? (sumNum / sumDen) : 0;
+  return {
+    group: groupName,
+    totalRows: rows.length,
+    validCount: n,
+    missingCount,
+    anomalyCount,
+    mean,
+    median,
+    weighted
+  };
+}
+
+function describeCountyGisCoverageGap(county, spec) {
+  const c = String(county || '');
+  if (c === 'San Luis Obispo') {
+    return `SLO's public county GIS feed publishes parcel lot size, owner/entity names, mailing address, and absentee status, but omits valuation and building living sqft unless an external CSV is imported`;
+  }
+  if (c === 'Monterey') {
+    return `Monterey's public GIS roll publishes assessed value, tenure, lot size, and fire zones, but omits building living sqft and owner/entity mailing fields unless a CSV is imported`;
+  }
+  if (c === 'Fresno') {
+    return `Fresno's public GIS slice publishes value, tenure, lot size, owner/entity names, and fire zones, while living building sqft is only populated on enriched rows`;
+  }
+  return `public county GIS omits ${spec.missingReason} on these parcels unless an external CSV is imported`;
+}
+
+function analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedProp) {
+  const explicitPivot = hasExplicitSearchPivotVerb(qLow);
+  const hasCompareOrAvg = /\b(?:average|avg|mean|median|differ|difference|compare|comparison|versus|\bvs\.?\b)\b/.test(qLow) ||
+                          /(?:\/|\bper\b)\s*(?:living\s+|lot\s+)?(?:sq\.?\s*ft|sqft|sf|square\s*foot)|\bppsf\b/.test(qLow);
+  if (explicitPivot && !hasCompareOrAvg) return null;
+
+  const spec = detectAnalyticalMetricSpec(qLow);
+  if (!spec) return null;
+
+  const asksAboutCurrentReport = /\b(this list|this report|this dataset|these listings|these properties|these rows|in this set|here|this set|for this list|from this list)\b/.test(qLow);
+  const asksAllCounties = /\b(all\s*10|every\s*county|all\s*counties|each\s*county|by\s+county|across\s+counties)\b/.test(qLow);
+  const wantsComparison = /\b(differ|difference|compare|comparison|versus|\bvs\.?\b|against|than\s+that\s+of|relative\s+to|across|by\s+county)\b/.test(qLow);
+  const namedCounties = (parsed && parsed.criteria && Array.isArray(parsed.criteria.counties)) ? parsed.criteria.counties.slice() : [];
+  const namedCity = (parsed && parsed.criteria && parsed.criteria.city) ? String(parsed.criteria.city) : '';
+  const namedZip = (parsed && parsed.criteria && parsed.criteria.zip) ? String(parsed.criteria.zip) : '';
+
+  const fmtPctDiff = (val, base) => {
+    if (!(base > 0)) return '';
+    const pct = ((val - base) / base) * 100;
+    return (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+  };
+  const fmtDiffPair = (val, base) => {
+    const dStr = spec.fmtDelta(val - base);
+    const pStr = spec.isPctPoints ? '' : fmtPctDiff(val, base);
+    return pStr ? `${dStr}, ${pStr}` : dStr;
+  };
+
+  // Determine filter qualifiers (e.g., SFR vs 2-4 unit, LLC, absentee) if included in the analytical question
+  const nonLocCriteria = Object.assign({}, (parsed && parsed.criteria) || {});
+  delete nonLocCriteria.counties;
+  const qualifierBits = [];
+  if (nonLocCriteria.propertyType === 'SFR') qualifierBits.push('single-family');
+  else if (nonLocCriteria.propertyType === '2-4_Unit_Multifamily') qualifierBits.push('2–4 unit');
+  if (nonLocCriteria.ownerType) qualifierBits.push(nonLocCriteria.ownerType === 'LLC_CORP' ? 'LLC/corporate-owned' : nonLocCriteria.ownerType + '-owned');
+  if (nonLocCriteria.absenteeOnly) qualifierBits.push('absentee');
+  const sliceQualifier = qualifierBits.length ? ` (${qualifierBits.join(', ')})` : '';
+
+  // Case A: Multi-county comparison (named 2+ counties, or "all 10 / by county", or "compare across counties" on multi-county active slice)
+  let targetCounties = [];
+  let sourcePool = activeRows;
+  let syncTableToNamedCounties = false;
+
+  if (!asksAboutCurrentReport && (namedCounties.length >= 2 || asksAllCounties)) {
+    const baseFiltered = filterParcels(nonLocCriteria, DATA);
+    sourcePool = baseFiltered.matchedRows;
+    targetCounties = asksAllCounties ? ALL_COUNTIES.slice() : namedCounties;
+    syncTableToNamedCounties = Boolean(!focusedProp && !asksAllCounties && namedCounties.length >= 2);
+  } else if ((wantsComparison && !namedCity && !namedZip)) {
+    const presentCounties = Array.from(new Set(activeRows.map(r => r.county).filter(Boolean)));
+    if (presentCounties.length >= 2) {
+      sourcePool = activeRows;
+      targetCounties = namedCounties.length >= 1
+        ? namedCounties.concat(presentCounties.filter(c => !namedCounties.includes(c)))
+        : presentCounties;
+    }
+  }
+
+  if (targetCounties.length >= 2) {
+    const summaries = targetCounties.map(cty => {
+      const cRows = sourcePool.filter(r => String(r.county || '').toLowerCase() === cty.toLowerCase());
+      return computeMetricGroupSummary(cty, cRows, spec);
+    });
+
+    const explicitAnchor = (!asksAllCounties && namedCounties.length >= 2) ? summaries[0] : null;
+    const anchor = (explicitAnchor && explicitAnchor.validCount > 0)
+      ? explicitAnchor
+      : (asksAllCounties ? null : summaries.find(s => s.validCount > 0) || null);
+
+    const lines = [];
+    if (explicitAnchor && explicitAnchor.validCount === 0) {
+      lines.push(
+        `In ${explicitAnchor.group} County${sliceQualifier}, ${spec.label} is unavailable on the public roll (0 of ${explicitAnchor.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(explicitAnchor.group, spec)}).`
+      );
+    } else if (anchor) {
+      const wPart = (spec.isRatio && anchor.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(anchor.weighted)}` : '';
+      const missPart = anchor.missingCount > 0 ? `; ${anchor.missingCount.toLocaleString()} of ${anchor.totalRows.toLocaleString()} rows omit ${spec.missingReason}` : '';
+      lines.push(
+        `In ${anchor.group} County${sliceQualifier}, average ${spec.label} is ${spec.fmt(anchor.mean)} across ${anchor.validCount.toLocaleString()} populated listings (median ${spec.fmt(anchor.median)}${wPart}${missPart}).`
+      );
+    } else {
+      lines.push(`Across the selected counties${sliceQualifier}, 0 listings carry populated ${spec.label} figures on the public county GIS roll.`);
+    }
+
+    const others = anchor ? summaries.filter(s => s.group !== anchor.group) : summaries.slice().sort((a, b) => b.median - a.median);
+    if (others.length) {
+      const bulletLines = others.map(s => {
+        if (s.totalRows === 0) {
+          return `• ${s.group} County: 0 matching listings in dataset.`;
+        }
+        if (s.validCount === 0) {
+          return `• ${s.group} County: unavailable in public GIS (0 of ${s.totalRows.toLocaleString()} listings populated — ${describeCountyGisCoverageGap(s.group, spec)}).`;
+        }
+        const wBit = (spec.isRatio && s.weighted > 0) ? `; ${spec.weightedLabel} ${spec.fmt(s.weighted)}` : '';
+        if (anchor && anchor.validCount > 0) {
+          return `• ${s.group} County: ${spec.fmt(s.mean)} mean (${fmtDiffPair(s.mean, anchor.mean)} vs. ${anchor.group}) and ${spec.fmt(s.median)} median (${fmtDiffPair(s.median, anchor.median)} vs. ${anchor.group}${wBit}) across ${s.validCount.toLocaleString()} valid of ${s.totalRows.toLocaleString()} listings.`;
+        }
+        return `• ${s.group} County: ${spec.fmt(s.mean)} mean · ${spec.fmt(s.median)} median${wBit} (${s.validCount.toLocaleString()}/${s.totalRows.toLocaleString()} populated).`;
+      });
+      lines.push((anchor ? `How ${anchor.group} compares against the other requested counties:` : `County breakdown (${spec.label}):`) + '\n' + bulletLines.join('\n'));
+    }
+
+    const anomalyNotes = summaries.filter(s => s.anomalyCount > 0).map(s => `${s.anomalyCount} in ${s.group}`);
+    const skewed = summaries.filter(s => s.validCount >= 10 && s.mean >= s.median * 1.22);
+    const footBits = [];
+    if (anomalyNotes.length && spec.anomalyNote) {
+      footBits.push(`Roll-hygiene note: excluded ${anomalyNotes.join(' and ')} row(s) with ${spec.anomalyNote} so roll artifacts don't distort the county means.`);
+    }
+    if (skewed.length) {
+      footBits.push(`Upper-tail luxury/coastal skew pulls the arithmetic mean well above the median in ${skewed.map(s => s.group).join(' and ')}, so median ${spec.shortLabel} is the cleaner baseline for typical 1–4 unit underwriting.`);
+    }
+    if (footBits.length) lines.push(footBits.join(' '));
+
+    if (syncTableToNamedCounties) {
+      const pullSpec = normalizeFilterSpec(parsed.criteria);
+      const pulled = filterParcels(pullSpec, DATA);
+      const diag = diagnoseFilterFunnel(pullSpec, DATA);
+      lines.push(`Pulled all ${pulled.totalMatched.toLocaleString()} matching listings across ${targetCounties.join(', ')} into the table below.`);
+      return {
+        ok: true,
+        focusMode: 'new_search',
+        shouldUpdateReport: true,
+        keepCardOpen: false,
+        explorerFilter: pulled.explorerFilter,
+        matchedRows: pulled.matchedRows,
+        matchedCount: pulled.totalMatched,
+        filterDiagnostics: diag,
+        reply: lines.join('\n\n')
+      };
+    }
+
+    return {
+      ok: true,
+      focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
+      shouldUpdateReport: false,
+      keepCardOpen: true,
+      matchedCount: activeRows.length,
+      reply: lines.join('\n\n')
+    };
+  }
+
+  // Case B: Single named county/city/ZIP OR active filtered slice metric question
+  let singleRows = activeRows;
+  let scopeLabel = 'the active report slice';
+  let doPullSingle = false;
+  let singlePullRes = null;
+  let singlePullDiag = null;
+
+  if (!asksAboutCurrentReport && (namedCounties.length === 1 || namedCity || namedZip)) {
+    const locSpec = normalizeFilterSpec(parsed.criteria);
+    singlePullRes = filterParcels(locSpec, DATA);
+    singlePullDiag = diagnoseFilterFunnel(locSpec, DATA);
+    singleRows = singlePullRes.matchedRows;
+    scopeLabel = [
+      namedCity ? `${namedCity}` : '',
+      namedZip ? `ZIP ${namedZip}` : '',
+      namedCounties.length === 1 ? `${namedCounties[0]} County` : ''
+    ].filter(Boolean).join(', ') + sliceQualifier;
+    doPullSingle = Boolean(!focusedProp && singleRows.length > 0);
+  } else if (qualifierBits.length) {
+    singleRows = filterParcels(nonLocCriteria, activeRows).matchedRows;
+    scopeLabel = `the active slice${sliceQualifier}`;
+  }
+
+  const st = computeMetricGroupSummary(scopeLabel, singleRows, spec);
+  if (st.totalRows === 0) {
+    return {
+      ok: true,
+      focusMode: focusedProp ? 'dataset_with_card_open' : 'dataset',
+      shouldUpdateReport: false,
+      keepCardOpen: true,
+      matchedCount: activeRows.length,
+      reply: `0 listings match ${scopeLabel}.`
+    };
+  }
+  if (st.validCount === 0) {
+    const gapWhy = namedCounties.length === 1
+      ? describeCountyGisCoverageGap(namedCounties[0], spec)
+      : `public county GIS omits ${spec.missingReason} on these rows unless an external CSV is imported`;
+    return {
+      ok: true,
+      focusMode: doPullSingle ? 'new_search' : (focusedProp ? 'dataset_with_card_open' : 'dataset'),
+      shouldUpdateReport: doPullSingle,
+      keepCardOpen: !doPullSingle,
+      explorerFilter: doPullSingle ? singlePullRes.explorerFilter : undefined,
+      matchedRows: doPullSingle ? singlePullRes.matchedRows : undefined,
+      matchedCount: doPullSingle ? singlePullRes.totalMatched : activeRows.length,
+      filterDiagnostics: doPullSingle ? singlePullDiag : undefined,
+      reply: `In ${scopeLabel}, ${spec.label} is unavailable on the public roll (0 of ${st.totalRows.toLocaleString()} listings populated — ${gapWhy}).`
+    };
+  }
+
+  const wPart = (spec.isRatio && st.weighted > 0) ? `, ${spec.weightedLabel} ${spec.fmt(st.weighted)}` : '';
+  const missPart = st.missingCount > 0 ? ` (${st.missingCount.toLocaleString()} of ${st.totalRows.toLocaleString()} rows omit ${spec.missingReason})` : '';
+  const anomPart = (st.anomalyCount > 0 && spec.anomalyNote) ? ` Excluded ${st.anomalyCount} roll-artifact row(s) with ${spec.anomalyNote}.` : '';
+  const pullTail = doPullSingle ? ` Pulled those ${singlePullRes.totalMatched.toLocaleString()} listings into the table below.` : '';
+  const replySingle = `In ${scopeLabel}, average ${spec.label} is ${spec.fmt(st.mean)} and median is ${spec.fmt(st.median)}${wPart} across ${st.validCount.toLocaleString()} populated listings${missPart}.${anomPart}${pullTail}`;
+
+  return {
+    ok: true,
+    focusMode: doPullSingle ? 'new_search' : (focusedProp ? 'dataset_with_card_open' : 'dataset'),
+    shouldUpdateReport: doPullSingle,
+    keepCardOpen: !doPullSingle,
+    explorerFilter: doPullSingle ? singlePullRes.explorerFilter : undefined,
+    matchedRows: doPullSingle ? singlePullRes.matchedRows : undefined,
+    matchedCount: doPullSingle ? singlePullRes.totalMatched : activeRows.length,
+    filterDiagnostics: doPullSingle ? singlePullDiag : undefined,
+    reply: replySingle
+  };
+}
+
 function buildDatasetAnswer(rows, qLow) {
   const propAdv = matchStatutoryPropositions(qLow);
   if (propAdv) return propAdv;
@@ -3897,6 +4365,10 @@ function buildDatasetAnswer(rows, qLow) {
   }
   if (/(which\s+counties|what\s+counties|data\s+coverage|coverage)/.test(qLow) && /(owner|mail|tenure|coverage)/.test(qLow)) {
     return `Both owner/mailing and tenure: ${cov.intersections.liveOwnerMailAndTenure.join(', ')}. Owner/mailing (4 counties): ${scope.liveOwnerMailCounties.join(', ')}. Tenure (5 counties): ${scope.liveTenureCounties.join(', ')}.`;
+  }
+  const inlineMetricAns = analyzeDatasetMetricQuestion(qLow, qLow, parseSearchCriteria(qLow, qLow), active, FOCUSED_PROPERTY);
+  if (inlineMetricAns && inlineMetricAns.reply) {
+    return inlineMetricAns.reply;
   }
   if (/absentee/.test(qLow) && /(compare|density|across|all\s*10|rank|highest|lowest|counties)/.test(qLow)) {
     const sfrStats = aggregateMarketStats('county', { propertyType: 'SFR' }, active);
@@ -3999,6 +4471,15 @@ function evaluateMarketQuestion(questionRaw, stateOverride) {
         reply: LIMITED_FUNCTIONS_REPLY,
         matchedCount: activeRows.length
       };
+    }
+  }
+
+  // Branch 2.5: Quantitative derived-metric & multi-county / active-slice comparison engine
+  // (e.g., "what's the average value per sqft in Ventura County, and how does it differ from that of SLO, Orange, and San Diego?")
+  if (!(focusedProp && isPropPronoun && !/\b(?:county|counties|compare|differ|versus|\bvs\.?\b)\b/.test(qLow))) {
+    const metricOut = analyzeDatasetMetricQuestion(qRaw, qLow, parsed, activeRows, focusedProp);
+    if (metricOut) {
+      return metricOut;
     }
   }
 
@@ -4894,33 +5375,45 @@ async function submitAgentQuestion(questionText, opts) {
         }
         const hDoc = await callLocalComputeChat(q, null, FILTERED, FOCUSED_PROPERTY, AGENT_THREAD, preRanked, false);
         if (hDoc && hDoc.ok && hDoc.reply) {
-          usedHelium = true;
-          replyText = String(hDoc.reply).trim();
-          finalFocusMode = String(hDoc.action || 'answer_dataset');
-          if (hDoc.filter_mode === 'refine' && LAST_TURN_TELE && !LAST_TURN_TELE.engaged) {
-            markTurnEngaged('stacked_followup');
-          }
-          const cObj = hDoc.canonicalization || {};
-          LAST_TURN_TELE = {
-            rawQuestion: q,
-            changed: Boolean(cObj.changed),
-            trace: Array.isArray(cObj.trace) ? cObj.trace : [],
-            matchedCount: Number(hDoc.matched_count || 0),
-            engaged: false,
-            threadReset: false
-          };
-          if (hDoc.action === 'pull_listings' && hDoc.pull_filter !== null && hDoc.pull_filter !== undefined) {
-            applyFilters(hDoc.pull_filter);
-            didUpdateReport = true;
-            if (!hDoc.keep_card_open || (FOCUSED_PROPERTY && !FILTERED.some(r => propKey(r) === propKey(FOCUSED_PROPERTY)))) {
-              if (typeof document !== 'undefined') closePropertyCard();
-              else FOCUSED_PROPERTY = null;
+          // Guard: if the user asked a quantitative metric / cross-county comparison question (e.g. $/sqft across counties)
+          // and local fast-path returned a generic "Pulled N listings..." filter summary or dropped a homonym county ("Orange"),
+          // upgrade with exact verified client-side metric arithmetic over all 27,089 parcels.
+          const exactMetricCheck = (!hasExplicitSearchPivotVerb(qLow))
+            ? analyzeDatasetMetricQuestion(q, qLow, parseSearchCriteria(q, qLow), FILTERED, FOCUSED_PROPERTY)
+            : null;
+          const serverMissedAnalyticalAsk = Boolean(
+            exactMetricCheck &&
+            (hDoc.action === 'pull_listings' || /^pulled\s+[\d,]+\s+listings/i.test(String(hDoc.reply || '').trim()))
+          );
+          if (!serverMissedAnalyticalAsk) {
+            usedHelium = true;
+            replyText = String(hDoc.reply).trim();
+            finalFocusMode = String(hDoc.action || 'answer_dataset');
+            if (hDoc.filter_mode === 'refine' && LAST_TURN_TELE && !LAST_TURN_TELE.engaged) {
+              markTurnEngaged('stacked_followup');
             }
-          }
-          if (Array.isArray(hDoc.semantic_top_keys) && hDoc.semantic_top_keys.length) {
-            applySemanticOrder(hDoc.semantic_top_keys);
-          } else if (hDoc.sort_by) {
-            applySortMode(hDoc.sort_by, rankCandidates(FILTERED, qLow).rankedRows || []);
+            const cObj = hDoc.canonicalization || {};
+            LAST_TURN_TELE = {
+              rawQuestion: q,
+              changed: Boolean(cObj.changed),
+              trace: Array.isArray(cObj.trace) ? cObj.trace : [],
+              matchedCount: Number(hDoc.matched_count || 0),
+              engaged: false,
+              threadReset: false
+            };
+            if (hDoc.action === 'pull_listings' && hDoc.pull_filter !== null && hDoc.pull_filter !== undefined) {
+              applyFilters(hDoc.pull_filter);
+              didUpdateReport = true;
+              if (!hDoc.keep_card_open || (FOCUSED_PROPERTY && !FILTERED.some(r => propKey(r) === propKey(FOCUSED_PROPERTY)))) {
+                if (typeof document !== 'undefined') closePropertyCard();
+                else FOCUSED_PROPERTY = null;
+              }
+            }
+            if (Array.isArray(hDoc.semantic_top_keys) && hDoc.semantic_top_keys.length) {
+              applySemanticOrder(hDoc.semantic_top_keys);
+            } else if (hDoc.sort_by) {
+              applySortMode(hDoc.sort_by, rankCandidates(FILTERED, qLow).rankedRows || []);
+            }
           }
         }
       }
@@ -5336,6 +5829,10 @@ function resetFilters(silent) {
   PAGE = 1;
   MULTI_COUNTIES_FILTER = null;
   ACTIVE_FILTER_STATE = {};
+  if (typeof document === 'undefined') {
+    FILTERED = DATA.slice();
+    return;
+  }
   const countySel = document.getElementById('colCounty');
   if (countySel) {
     const mOpt = countySel.querySelector('option[value="__MULTI__"]');
