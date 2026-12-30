@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="daylight"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SoCal Off-Market Property &amp; Permit Worksheet</title><style>
+:root, [data-theme="daylight"] { --bg: #f4f7fb; --surface: #ffffff; --surface-2: #edf2f7; --text: #0f172a; --muted: #475569; --accent: #1d4ed8; --accent-contrast: #ffffff; --ok: #15803d; --warn: #b45309; --danger: #b91c1c; --border: #cbd5e1; }
+[data-theme="dark"] { --bg: #0b0f17; --surface: #131b29; --surface-2: #1c2638; --text: #f1f5f9; --muted: #b8c7de; --accent: #60a5fa; --accent-contrast: #0b0f17; --ok: #4ade80; --warn: #fbbf24; --danger: #f87171; --border: #2a3950; }
+* { box-sizing: border-box; } body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.45; }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 1rem; } header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem; }
+h1 { font-size: 1.35rem; margin: 0; } h2 { font-size: 1.02rem; margin: 0 0 0.6rem; } .sub { margin: 0.15rem 0 0; font-size: 0.88rem; color: var(--muted); }
+.hdr-actions, .preset-bar, .toggles-row, .pager, .feat-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; } .preset-bar { margin-bottom: 0.75rem; } .pager { justify-content: space-between; margin-top: 0.85rem; }
+button, select, input[type="search"], input[type="number"] { min-height: 44px; padding: 0.45rem 0.75rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 0.9rem; }
+button { cursor: pointer; font-weight: 600; } .btn-primary, .preset-btn.active { background: var(--accent); color: var(--accent-contrast); border-color: var(--accent); }
+.feat-strip { margin-bottom: 0.85rem; } .feat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.75rem; }
+.feat-card { background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 8px; padding: 0.85rem 0.95rem; display: flex; flex-direction: column; gap: 0.4rem; }
+.feat-hdr { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; } .feat-addr { font-weight: 700; font-size: 0.98rem; }
+.feat-meta, .feat-line { font-size: 0.83rem; color: var(--muted); } .feat-trigger { font-size: 0.86rem; font-weight: 700; color: var(--ok); background: var(--surface-2); padding: 0.4rem 0.6rem; border-radius: 6px; }
+.feat-actions { margin-top: 0.25rem; } .feat-actions a, .ext-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0.35rem 0.68rem; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--accent); text-decoration: none; font-weight: 600; font-size: 0.83rem; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem; margin-bottom: 0.85rem; } .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.65rem; margin-bottom: 0.65rem; }
+.fld { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; color: var(--muted); font-weight: 600; } .chk { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0.25rem 0.6rem; border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 0.86rem; cursor: pointer; } .chk input { width: 18px; height: 18px; margin: 0; }
+.summary-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem; } .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem; } .stat-lbl { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; } .stat-val { font-size: 1.15rem; font-weight: 700; margin-top: 0.15rem; }
+.table-shell { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; content-visibility: auto; contain-intrinsic-size: 1px 720px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 1180px; } th, td { padding: 0.56rem 0.62rem; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; } th { background: var(--surface-2); color: var(--muted); font-weight: 700; position: sticky; top: 0; } td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr { cursor: pointer; } tbody tr:hover { background: var(--surface-2); } .badge { display: inline-block; padding: 0.12rem 0.45rem; border-radius: 4px; font-size: 0.76rem; font-weight: 600; background: var(--surface-2); color: var(--text); } .badge-warn { color: var(--danger); } .badge-ok { color: var(--ok); }
+.sig-cell { max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+.drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; z-index: 40; } .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+.drawer-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100vw); background: var(--surface); border-left: 1px solid var(--border); transform: translateX(104%); opacity: 0; pointer-events: none; transition: transform 0.18s ease, opacity 0.18s ease; overflow-y: auto; padding: 1.1rem; z-index: 50; } .drawer-panel.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+.d-grid { display: grid; grid-template-columns: 1fr auto; gap: 0.45rem 0.75rem; font-size: 0.88rem; border-top: 1px solid var(--border); padding-top: 0.75rem; margin-top: 0.75rem; } .d-grid div:nth-child(even) { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; max-width: 245px; word-break: break-word; }
+.ext-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+@media (pointer: fine) { button, select, input[type="search"], input[type="number"], .feat-actions a { min-height: 36px; } } @media (pointer: coarse) { button, select, input[type="search"], input[type="number"], .chk, .feat-actions a { min-height: 44px; } }
+@media (max-width: 768px) { .wrap { padding: 0.65rem; } h1 { font-size: 1.15rem; } .filters-grid { grid-template-columns: 1fr 1fr; } .feat-grid { grid-template-columns: 1fr; } table { font-size: 0.82rem; } } @media (max-width: 600px) { .filters-grid { grid-template-columns: 1fr; } .hdr-actions { width: 100%; } }
+@media print { .hdr-actions, .preset-bar, #filterPanel, .pager, .feat-actions, .ext-links { opacity: 0; height: 0; overflow: hidden; pointer-events: none; } }
+</style></head><body><div class="wrap">
+  <header id="topBar"><div><h1>SoCal Off-Market Property &amp; Permit Worksheet</h1><p class="sub">10-County Off-Market Public Tax Roll, Prop 13 Basis Gap, Municipal Permits &amp; Infill Eligibility (Active MLS Excluded)</p></div><div class="hdr-actions"><button type="button" id="themeBtn">Dark Theme</button><button type="button" id="exportCsvBtn" class="btn-primary">Export Current Page CSV</button></div></header>
+  <section class="feat-strip" id="featuredStrip"><h2>LA / OC / SD Off-Market Stalled-Permit Highlights</h2><div class="feat-grid" id="featuredGrid"></div></section>
+  <div class="preset-bar"><button type="button" class="preset-btn active" id="presetPilot">Pilot 25 · Stalled Permits &amp; Infill (LA / OC / SD)</button><button type="button" class="preset-btn" id="presetAll">All Off-Market Properties</button><button type="button" class="preset-btn" id="presetPermits">Recorded Permits &amp; ADU Filings</button><button type="button" class="preset-btn" id="presetSfr">Absentee Value-Add SFR (Non-Fire)</button><button type="button" class="preset-btn" id="presetMulti">2-4 Unit Rental Cashflow (Non-Fire)</button><button type="button" class="preset-btn" id="presetTenure">Long-Tenure Prop 13 Basis Gap</button></div>
+  <section class="panel" id="filterPanel"><div class="filters-grid">
+    <label class="fld">County<select id="countyFilter"><option value="">All Counties</option></select></label>
+    <label class="fld">Search Address / City / Zip / Permit / APN<input type="search" id="textFilter" placeholder="City, Street, Zip, Permit, or APN" /></label>
+    <label class="fld">Property Type<select id="propTypeFilter"><option value="">All</option><option value="Single-Family (SFR)">Single-Family (SFR)</option><option value="2-4 Unit Multifamily">2-4 Unit Multifamily</option></select></label>
+    <label class="fld">Owner Category<select id="ownerCatFilter"><option value="">All</option><option value="Individual">Individual</option><option value="Trust">Trust</option><option value="LLC">LLC</option><option value="Corporate">Corporate</option></select></label>
+    <label class="fld">Off-Market Status<select id="mlsFilter"><option value="">All Off-Market</option><option value="Off-Market / Unlisted">Off-Market / Unlisted</option><option value="Expired / Withdrawn MLS">Expired / Withdrawn MLS</option><option value="Prior Sale (5+ Yr Hold)">Prior Sale (5+ Yr Hold)</option></select></label>
+    <label class="fld">Min Hold Years<input type="number" id="minHoldFilter" min="0" step="1" placeholder="0" /></label>
+    <label class="fld">Max Est. As-Is Value ($)<input type="number" id="maxValFilter" min="0" step="25000" placeholder="No max" /></label>
+    <label class="fld">Sort Order<select id="sortOrder"><option value="tax_spread">Prop 13 Basis Gap ($)</option><option value="equity_desc">Est. Unencumbered Equity ($)</option><option value="permit_desc">Permit Count &amp; Valuation</option><option value="rent_yield">Est. Gross Rent Yield (%)</option><option value="hold_desc">Hold Tenure (Years)</option></select></label>
+  </div><div class="toggles-row"><label class="chk"><input type="checkbox" id="absenteeChk" /> Absentee Owner Only</label><label class="chk"><input type="checkbox" id="nonFireChk" /> Exclude CAL FIRE High-Hazard Zone</label><label class="chk"><input type="checkbox" id="permitChk" /> Has Building Permit Record</label><label class="chk"><input type="checkbox" id="loanClearsChk" /> Est. Loan Below 70% Flip Benchmark</label><button type="button" id="resetFiltersBtn">Reset</button></div></section>
+  <section class="summary-bar"><div class="stat-card"><div class="stat-lbl">Matching Off-Market Leads</div><div class="stat-val" id="statCount">0</div></div><div class="stat-card"><div class="stat-lbl">Median Est. As-Is Value</div><div class="stat-val" id="statMedVal">$0</div></div><div class="stat-card"><div class="stat-lbl">Median Prop 13 Basis Gap</div><div class="stat-val" id="statMedSpread">$0</div></div><div class="stat-card"><div class="stat-lbl">Median Est. Equity Cushion</div><div class="stat-val" id="statMedEq">$0</div></div></section>
+  <div class="table-shell"><table><thead><tr><th>Street</th><th>City</th><th>County</th><th>Zip</th><th>APN</th><th>Off-Market Status</th><th>Permit / Infill Trigger</th><th class="num">U/Bd/Ba</th><th class="num">SqFt / Lot</th><th class="num">Hold</th><th>Owner Cat.</th><th class="num">Est. As-Is Value</th><th class="num">Prop 13 Basis</th><th class="num">Est. Loan</th><th class="num">70% Flip Ref.</th><th class="num">HUD Rent/Mo</th><th>Fire Zone</th></tr></thead><tbody id="rowsBody"></tbody></table></div>
+  <div class="pager"><div><button type="button" id="prevBtn">Prev</button> <button type="button" id="nextBtn">Next</button></div><div id="pageInfo">Page 1 of 1</div><button type="button" id="backToTopBtn">Back to Filters</button></div>
+</div><div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer-panel" id="drawerPanel" aria-label="Property Underwriting Detail"><div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;"><strong id="dTitle" style="font-size:1.05rem;">Property Detail</strong><button type="button" id="closeDrawerBtn">Close</button></div><div id="dSub" class="sub" style="margin-top:0.25rem;"></div><div id="dBody"></div></aside>
+<script src="socal_compilation_rows.js"></script><script>
+(function () {
+  var ALL_ROWS = Array.isArray(window.PROPERTY_ROWS) ? window.PROPERTY_ROWS : [], PILOT_LIST = Array.isArray(window.PILOT_SHORTLIST) ? window.PILOT_SHORTLIST : [];
+  var PAGE_SIZE = Number("50"), CSV_CAP = Number("100"), FEAT_CAP = Number("3");
+  var TENURE_SFR = "10", TENURE_LONG = "25", filteredRows = [], currentPage = 1, pilotOnly = PILOT_LIST.length > 0;
+  var el = function (id) { return document.getElementById(id); }, byApn = {}, pilotByApn = {};
+  var esc = function (s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); };
+  var fmtUsd = function (n) { var v = Number(n || 0); return v > 0 ? "$" + Math.round(v).toLocaleString("en-US") : "$0"; };
+  var rentYield = function (r) { var mv = Number(r[17] || 0), mo = Number(r[21] || 0); return mv > 0 ? ((mo * 12) / mv) * 100 : 0; };
+  var medianOf = function (rows, fn) {
+    var vals = []; for (var i = 0; i < rows.length; i++) { var v = fn(rows[i]); if (v > 0) vals.push(v); }
+    if (!vals.length) return 0; vals.sort(function (a, b) { return a - b; });
+    var mid = Math.floor(vals.length / 2); return vals.length % 2 ? vals[mid] : Math.round((vals[mid - 1] + vals[mid]) / 2);
+  };
+  var counties = [], seenC = {};
+  for (var i = 0; i < ALL_ROWS.length; i++) { byApn[String(ALL_ROWS[i][0] || "")] = ALL_ROWS[i]; var c = String(ALL_ROWS[i][3] || ""); if (c && !seenC[c]) { seenC[c] = true; counties.push(c); } }
+  for (var pi = 0; pi < PILOT_LIST.length; pi++) { if (PILOT_LIST[pi] && PILOT_LIST[pi].apn) pilotByApn[String(PILOT_LIST[pi].apn)] = PILOT_LIST[pi]; }
+  counties.sort(); for (var ci = 0; ci < counties.length; ci++) { var opt = document.createElement("option"); opt.value = counties[ci]; opt.textContent = counties[ci]; el("countyFilter").appendChild(opt); }
+  function triggerText(r) { var p = pilotByApn[String(r[0] || "")]; return (p && p.trigger) ? String(p.trigger) : (r[27] ? String(r[27]) : String(r[24] || "")); }
+  function renderFeaturedCards() {
+    var cards = [], count = 0;
+    for (var i = 0; i < PILOT_LIST.length && count < FEAT_CAP; i++) {
+      var item = PILOT_LIST[i], r = item ? byApn[String(item.apn || "")] : null;
+      if (!r) continue;
+      count += 1;
+      var fullAddr = (r[1] ? r[1] + ", " : "") + r[2] + ", CA " + r[4], qAddr = encodeURIComponent(fullAddr);
+      var eq = Math.max(0, Number(r[17] || 0) - Number(r[22] || 0)), loanTxt = Number(r[22] || 0) > 0 ? fmtUsd(r[22]) + " est. loan" : "$0 est. loan (free & clear)";
+      cards.push('<div class="feat-card"><div class="feat-hdr"><div class="feat-addr">' + esc(fullAddr) + '</div><span class="badge badge-ok">Pilot #' + item.rank + " · " + esc(r[3]) + '</span></div><div class="feat-meta">' + esc(r[23]) + " · APN " + esc(r[0]) + " · " + r[7] + " Bd / " + r[8] + " Ba · " + Number(r[9] || 0).toLocaleString() + " sf on " + Number(r[10] || 0).toLocaleString() + " sf lot (Built " + (r[11] || "N/A") + ')</div><div class="feat-line"><strong>Est. As-Is Value: ' + fmtUsd(r[17]) + "</strong> · Locked Prop 13 Basis: " + fmtUsd(r[16]) + " · " + r[12] + "-yr " + esc(r[14]) + ' hold</div><div class="feat-line">' + esc(loanTxt) + " · Est. Equity Cushion: " + fmtUsd(eq) + " · 70% Flip Ref: " + fmtUsd(r[20]) + '</div><div class="feat-trigger">' + esc(triggerText(r)) + '</div><div class="feat-actions"><button type="button" class="btn-primary" data-feat-apn="' + esc(r[0]) + '">View Underwriting Detail</button><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&amp;query=' + qAddr + '">Google Maps</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=site%3Aredfin.com+' + qAddr + '">Redfin</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=site%3Azillow.com+' + qAddr + '">Zillow</a></div></div>');
+    }
+    el("featuredGrid").innerHTML = cards.join("");
+  }
+  function openDrawer(r) {
+    var TAX_RATE = Number("0.0117"), TAX_PCT = (TAX_RATE * 100).toFixed(2);
+    var addr = (r[1] ? r[1] + ", " : "") + r[2] + ", CA " + r[4], curTaxYr = Math.round(Number(r[16] || 0) * TAX_RATE), estTaxYr = Math.round(Number(r[17] || 0) * TAX_RATE);
+    el("dTitle").textContent = r[1] || ("APN " + r[0]); el("dSub").textContent = r[2] + " · " + r[3] + " County · ZIP " + r[4] + " · APN " + r[0];
+    var spread = Math.max(0, Number(r[17] || 0) - Number(r[16] || 0)), eq = Math.max(0, Number(r[17] || 0) - Number(r[22] || 0)), gy = rentYield(r), qAddr = encodeURIComponent(addr), qAssessor = encodeURIComponent(r[3] + " County California Assessor APN " + r[0]);
+    var pairs = [["Off-Market Status", r[23]], ["Permit / Infill Trigger", triggerText(r)], ["Est. Market Value (As-Is)", fmtUsd(r[17])], ["Locked Prop 13 Assessed Basis", fmtUsd(r[16])], ["Prop 13 Tax Basis Gap", fmtUsd(spread)], ["Est. Senior Loan Balance", fmtUsd(r[22])], ["Est. Unencumbered Equity", fmtUsd(eq)], ["Infill / Lot Eligibility", r[24]], ["Municipal Permit Record", r[27] || "No municipal permit feed on file"], ["Last Recorded Deed Date", r[28] || "Unrecorded"], ["Property Type", r[5]], ["Units / Beds / Baths", r[6] + "u · " + r[7] + "bd · " + r[8] + "ba"], ["Living / Lot SqFt", Number(r[9] || 0).toLocaleString() + " / " + Number(r[10] || 0).toLocaleString()], ["Year Built / Hold Tenure", (r[11] || "N/A") + " · " + r[12] + " yrs"], ["Owner Category", r[14] + (r[13] ? " (Absentee)" : " (Owner-Occupied)")], ["CAL FIRE Hazard Status", r[15] ? "High-Hazard Zone" : "Standard / Non-High-Hazard"], ["Current Seller Tax (~" + TAX_PCT + "%/yr)", fmtUsd(curTaxYr) + "/yr (" + fmtUsd(curTaxYr / 12) + "/mo)"], ["Reassessed Tax at As-Is Value", fmtUsd(estTaxYr) + "/yr (" + fmtUsd(estTaxYr / 12) + "/mo)"], ["HUD FMR Monthly Rent", fmtUsd(r[21]) + "/mo (" + gy.toFixed(2) + "% gross yield)"], ["Est. Renovated Value (ARV)", fmtUsd(r[18])], ["Est. Rehab Reserve", fmtUsd(r[19])], ["70% Flip Benchmark (ARV - Rehab)", fmtUsd(r[20]) + " (Wholesale Ref. Only)"]];
+    var html = '<div class="d-grid">'; for (var k = 0; k < pairs.length; k++) html += "<div>" + esc(pairs[k][0]) + "</div><div>" + esc(pairs[k][1]) + "</div>";
+    html += '</div><div class="ext-links"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/search/?api=1&query=' + qAddr + '">Google Maps</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=site%3Aredfin.com+' + qAddr + '">Redfin Search</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=site%3Azillow.com+' + qAddr + '">Zillow Search</a><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=' + qAssessor + '">County Assessor</a></div>';
+    el("dBody").innerHTML = html; el("drawerBackdrop").classList.add("open"); el("drawerPanel").classList.add("open");
+  }
+  function closeDrawer() { el("drawerBackdrop").classList.remove("open"); el("drawerPanel").classList.remove("open"); }
+  function renderPage() {
+    var totalPages = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE)); currentPage = Math.min(Math.max(1, currentPage), totalPages);
+    var start = (currentPage - 1) * PAGE_SIZE, slice = filteredRows.slice(start, start + PAGE_SIZE), out = [];
+    for (var i = 0; i < slice.length; i++) {
+      var r = slice[i], sig = triggerText(r);
+      out.push('<tr data-idx="' + (start + i) + '"><td>' + esc(r[1] || "Unassigned Situs") + "</td><td>" + esc(r[2]) + "</td><td>" + esc(r[3]) + "</td><td>" + esc(r[4]) + "</td><td>" + esc(r[0]) + '</td><td><span class="badge badge-ok">' + esc(r[23]) + '</span></td><td class="sig-cell" title="' + esc(sig) + '">' + esc(sig) + '</td><td class="num">' + r[6] + "/" + r[7] + "/" + r[8] + '</td><td class="num">' + Number(r[9] || 0).toLocaleString() + " / " + Number(r[10] || 0).toLocaleString() + '</td><td class="num">' + r[12] + "y</td><td>" + esc(r[14]) + (r[13] ? " · Abs" : "") + '</td><td class="num"><strong>' + fmtUsd(r[17]) + '</strong></td><td class="num">' + fmtUsd(r[16]) + '</td><td class="num">' + fmtUsd(r[22]) + '</td><td class="num">' + fmtUsd(r[20]) + '</td><td class="num">' + fmtUsd(r[21]) + "</td><td>" + (r[15] ? '<span class="badge badge-warn">Fire Zone</span>' : "Standard") + "</td></tr>");
+    }
+    el("rowsBody").innerHTML = out.join(""); el("pageInfo").textContent = "Page " + currentPage.toLocaleString() + " of " + totalPages.toLocaleString() + " (" + slice.length + " shown)";
+    el("prevBtn").disabled = currentPage <= 1; el("nextBtn").disabled = currentPage >= totalPages;
+  }
+  function applyFilters() {
+    if (pilotOnly && PILOT_LIST.length > 0) {
+      filteredRows = [];
+      for (var fi = 0; fi < PILOT_LIST.length; fi++) { var pr = byApn[String(PILOT_LIST[fi].apn || "")]; if (pr) filteredRows.push(pr); }
+    } else {
+      var cty = el("countyFilter").value, q = el("textFilter").value.trim().toLowerCase(), pt = el("propTypeFilter").value, oc = el("ownerCatFilter").value, ms = el("mlsFilter").value, minH = Number(el("minHoldFilter").value || 0), maxV = Number(el("maxValFilter").value || 0), absOnly = el("absenteeChk").checked, nonFire = el("nonFireChk").checked, permOnly = el("permitChk").checked, loanOk = el("loanClearsChk").checked, sortBy = el("sortOrder").value;
+      filteredRows = ALL_ROWS.filter(function (r) {
+        if ((cty && r[3] !== cty) || (pt && r[5] !== pt) || (oc && r[14] !== oc) || (ms && r[23] !== ms) || (absOnly && r[13] !== 1) || (nonFire && r[15] !== 0) || (permOnly && !(Number(r[25] || 0) > 0)) || (loanOk && !(r[20] > 0 && r[22] <= r[20]))) return false;
+        if ((minH > 0 && Number(r[12] || 0) < minH) || (maxV > 0 && (Number(r[17] || 0) <= 0 || Number(r[17] || 0) > maxV))) return false;
+        return !q || (r[1] + " " + r[2] + " " + r[4] + " " + r[0] + " " + r[24] + " " + triggerText(r)).toLowerCase().indexOf(q) !== -1;
+      });
+      filteredRows.sort(function (a, b) {
+        if (sortBy === "equity_desc") return ((b[17] || 0) - (b[22] || 0)) - ((a[17] || 0) - (a[22] || 0));
+        if (sortBy === "permit_desc") return ((b[25] || 0) - (a[25] || 0)) || ((b[26] || 0) - (a[26] || 0));
+        if (sortBy === "rent_yield") return rentYield(b) - rentYield(a);
+        if (sortBy === "hold_desc") return (b[12] || 0) - (a[12] || 0);
+        return ((b[17] || 0) - (b[16] || 0)) - ((a[17] || 0) - (a[16] || 0));
+      });
+    }
+    el("statCount").textContent = filteredRows.length.toLocaleString("en-US") + " / " + ALL_ROWS.length.toLocaleString("en-US");
+    el("statMedVal").textContent = fmtUsd(medianOf(filteredRows, function (r) { return Number(r[17] || 0); }));
+    el("statMedSpread").textContent = fmtUsd(medianOf(filteredRows, function (r) { return Math.max(0, Number(r[17] || 0) - Number(r[16] || 0)); }));
+    el("statMedEq").textContent = fmtUsd(medianOf(filteredRows, function (r) { return Math.max(0, Number(r[17] || 0) - Number(r[22] || 0)); }));
+    currentPage = 1; renderPage();
+  }
+  function clearControls() { pilotOnly = false; el("countyFilter").value = ""; el("textFilter").value = ""; el("propTypeFilter").value = ""; el("ownerCatFilter").value = ""; el("mlsFilter").value = ""; el("minHoldFilter").value = ""; el("maxValFilter").value = ""; el("sortOrder").value = "tax_spread"; el("absenteeChk").checked = false; el("nonFireChk").checked = false; el("permitChk").checked = false; el("loanClearsChk").checked = false; }
+  function setActivePreset(btnId) { var ids = ["presetPilot", "presetAll", "presetPermits", "presetSfr", "presetMulti", "presetTenure"]; for (var i = 0; i < ids.length; i++) el(ids[i]).classList.toggle("active", ids[i] === btnId); }
+  el("presetPilot").addEventListener("click", function () { clearControls(); pilotOnly = true; setActivePreset("presetPilot"); applyFilters(); });
+  el("presetAll").addEventListener("click", function () { clearControls(); setActivePreset("presetAll"); applyFilters(); });
+  el("presetPermits").addEventListener("click", function () { clearControls(); el("permitChk").checked = true; el("sortOrder").value = "permit_desc"; setActivePreset("presetPermits"); applyFilters(); });
+  el("presetSfr").addEventListener("click", function () { clearControls(); el("propTypeFilter").value = "Single-Family (SFR)"; el("absenteeChk").checked = true; el("nonFireChk").checked = true; el("minHoldFilter").value = TENURE_SFR; setActivePreset("presetSfr"); applyFilters(); });
+  el("presetMulti").addEventListener("click", function () { clearControls(); el("propTypeFilter").value = "2-4 Unit Multifamily"; el("nonFireChk").checked = true; el("sortOrder").value = "rent_yield"; setActivePreset("presetMulti"); applyFilters(); });
+  el("presetTenure").addEventListener("click", function () { clearControls(); el("minHoldFilter").value = TENURE_LONG; el("sortOrder").value = "tax_spread"; setActivePreset("presetTenure"); applyFilters(); });
+  el("resetFiltersBtn").addEventListener("click", function () { clearControls(); setActivePreset("presetAll"); applyFilters(); });
+  el("featuredGrid").addEventListener("click", function (ev) { var btn = ev.target && ev.target.closest ? ev.target.closest("button[data-feat-apn]") : null; if (!btn) return; var apn = btn.getAttribute("data-feat-apn"); var row = byApn[apn]; if (row) openDrawer(row); });
+  var liveIds = ["countyFilter", "propTypeFilter", "ownerCatFilter", "mlsFilter", "minHoldFilter", "maxValFilter", "sortOrder", "absenteeChk", "nonFireChk", "permitChk", "loanClearsChk"];
+  for (var li = 0; li < liveIds.length; li++) el(liveIds[li]).addEventListener("change", function () { pilotOnly = false; setActivePreset(""); applyFilters(); });
+  el("textFilter").addEventListener("input", function () { pilotOnly = false; setActivePreset(""); applyFilters(); });
+  el("prevBtn").addEventListener("click", function () { currentPage -= 1; renderPage(); }); el("nextBtn").addEventListener("click", function () { currentPage += 1; renderPage(); });
+  el("backToTopBtn").addEventListener("click", function () { el("filterPanel").scrollIntoView({ behavior: "smooth" }); });
+  el("rowsBody").addEventListener("click", function (ev) { var tr = ev.target && ev.target.closest ? ev.target.closest("tr[data-idx]") : null; if (!tr) return; var row = filteredRows[Number(tr.getAttribute("data-idx"))]; if (row) openDrawer(row); });
+  el("closeDrawerBtn").addEventListener("click", closeDrawer); el("drawerBackdrop").addEventListener("click", closeDrawer);
+  el("themeBtn").addEventListener("click", function () { var root = document.documentElement, next = root.getAttribute("data-theme") === "dark" ? "daylight" : "dark"; root.setAttribute("data-theme", next); el("themeBtn").textContent = next === "dark" ? "Daylight Theme" : "Dark Theme"; });
+  el("exportCsvBtn").addEventListener("click", function () {
+    if (!filteredRows.length) return;
+    var start = (currentPage - 1) * PAGE_SIZE, slice = filteredRows.slice(start, start + Math.min(PAGE_SIZE, CSV_CAP)), lines = ["APN,Street,City,County,Zip,PropertyType,Units,Beds,Baths,SqFt,LotSqFt,YearBuilt,HoldYears,Absentee01,OwnerCategory,FireZone01,AssessedUSD,EstAsIsValueUSD,EstRenovatedArvUSD,EstRehabUSD,FlipBenchmark70USD,HudRentMoUSD,EstLoanUSD,OffMarketStatus,InfillEligibility,PermitCount,MaxPermitValUSD,PermitSummary,LastSaleDate,PilotTrigger"];
+    for (var i = 0; i < slice.length; i++) { var rowCopy = slice[i].concat([triggerText(slice[i])]), cells = []; for (var c = 0; c < rowCopy.length; c++) { var s = String(rowCopy[c] == null ? "" : rowCopy[c]); if (s && "=+-@".indexOf(s.charAt(0)) !== -1 && isNaN(Number(s))) s = "'" + s; cells.push('"' + s.replace(/"/g, '""') + '"'); } lines.push(cells.join(",")); }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv;charset=utf-8" })); a.download = "socal_offmarket_leads_page_" + currentPage + ".csv"; a.click();
+  });
+  if (!pilotOnly) setActivePreset("presetAll");
+  renderFeaturedCards();
+  applyFilters();
+})();
+</script></body></html>
